@@ -1,0 +1,59 @@
+/* Menempel hanya di layar lebar; di ponsel daftar isi tampil biasa di atas isi. */
+@media (--viewport-lg) {
+  .sectionIndex {
+    position: sticky;
+    top: var(--sticky-index-top);
+  }
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-target-min);
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--easing-standard);
+}
+
+/* Penanda posisi baca: garis yang tumbuh di sisi kiri item aktif. */
+.link::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  width: var(--accent-rule-height);
+  border-radius: var(--radius-tag);
+  background-color: var(--color-action);
+  content: '';
+  transform: scaleY(0);
+  transition: transform var(--duration-base) var(--easing-emphasized);
+}
+
+.link:hover {
+  color: var(--color-text);
+}
+
+.active {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.active::before {
+  transform: scaleY(1);
+}
+
+.number {
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}

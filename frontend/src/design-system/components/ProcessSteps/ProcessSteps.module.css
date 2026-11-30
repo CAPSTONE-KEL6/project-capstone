@@ -1,0 +1,83 @@
+.processSteps {
+  --step-gap: var(--space-6);
+  --marker-size: var(--space-3);
+
+  position: relative;
+}
+
+.stepList {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connector {
+  display: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--color-border);
+}
+
+/* Titik navy menandai posisi langkah pada garis alur. */
+.marker {
+  position: absolute;
+  top: var(--space-1);
+  left: calc(var(--marker-size) / -2);
+  width: var(--marker-size);
+  height: var(--marker-size);
+  border-radius: 50%;
+  background-color: var(--color-brand-navy);
+}
+
+.number {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  font-size: var(--font-size-lg);
+}
+
+.description {
+  max-width: 32ch;
+  color: var(--color-text-muted);
+}
+
+@media (--viewport-md) {
+  .stepList {
+    grid-template-columns: repeat(var(--step-count), minmax(0, 1fr));
+    gap: var(--step-gap);
+  }
+
+  /* Garis Mantis dari titik pertama ke titik terakhir, tergambar mengikuti scroll. */
+  .connector {
+    position: absolute;
+    top: calc(var(--marker-size) / 2);
+    right: calc((100% - (var(--step-count) - 1) * var(--step-gap)) / var(--step-count));
+    left: 0;
+    display: block;
+    height: 2px;
+    background-color: var(--color-action);
+    transform-origin: left center;
+  }
+
+  .step {
+    padding-top: var(--space-6);
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .marker {
+    top: 0;
+    left: 0;
+  }
+}

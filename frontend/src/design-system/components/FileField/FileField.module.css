@@ -1,0 +1,129 @@
+.fileField {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.picker {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--tap-target-min);
+  padding: var(--space-2);
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-raised);
+  transition: border-color var(--duration-fast) var(--easing-standard);
+}
+
+/* Input asli menutupi seluruh area: klik di mana saja membuka pemilih berkas. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+.picker:hover:not(:has(.input:disabled)) {
+  border-color: var(--color-brand-navy);
+}
+
+.picker:has(.input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.invalid {
+  border-style: solid;
+  border-color: var(--color-status-danger);
+  box-shadow: inset 0 0 0 1px var(--color-status-danger);
+}
+
+.pickerButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--tap-target-min) - var(--space-3));
+  padding: var(--space-1) var(--space-4);
+  border: 2px solid var(--color-action-outline);
+  border-radius: var(--radius-control);
+  color: var(--color-action-outline);
+  font-weight: var(--font-weight-semibold);
+  transition: background-color var(--duration-fast) var(--easing-standard);
+}
+
+.picker:hover:not(:has(.input:disabled)) .pickerButton {
+  background-color: var(--color-action-subtle);
+}
+
+.pickerStatus {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.picker:has(.input:disabled) {
+  border-color: var(--color-disabled-surface);
+  background-color: var(--color-disabled-surface);
+}
+
+.picker:has(.input:disabled) .pickerButton {
+  border-color: var(--color-disabled-text);
+  color: var(--color-disabled-text);
+}
+
+.selectedFile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  border-radius: var(--radius-control);
+  background-color: var(--color-action-subtle);
+  color: var(--color-brand-navy);
+  font-size: var(--font-size-sm);
+}
+
+.fileIcon {
+  font-size: var(--font-size-lg);
+}
+
+.fileName {
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileSize {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.removeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-target-min);
+  height: var(--tap-target-min);
+  border: none;
+  border-radius: var(--radius-control);
+  background-color: transparent;
+  color: var(--color-brand-navy);
+  font-size: var(--font-size-lg);
+  transition: background-color var(--duration-fast) var(--easing-standard);
+}
+
+.removeButton:hover:not(:disabled) {
+  background-color: var(--color-disabled-surface);
+}
+
+.removeButton:active:not(:disabled) {
+  background-color: var(--color-neutral-500);
+}

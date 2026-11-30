@@ -1,0 +1,91 @@
+/*
+ * Palet MP076 (docs/design-references/color-palette-mp076.jpeg), peran revisi pemilik 2026-11-27:
+ * primer Mantis + Midnight Mirage, sekunder First Colors of Spring (lime), latar halaman putih.
+ * Komponen hanya memakai token semantik (bagian bawah), bukan token brand secara langsung.
+ * Kontras diukur dengan contrast-check.py; hasilnya di DESIGN.md bagian 3.
+ */
+:root {
+  --color-brand-navy: #001f3f;
+  --color-brand-mantis: #74c365;
+  --color-brand-lime: #dbe64c;
+  --color-brand-paper: #f6f7ed;
+  --color-brand-blue: #1e488f;
+  --color-brand-green: #00804c;
+
+  /* Netral diturunkan dari navy agar satu keluarga warna. */
+  --color-neutral-white: #ffffff;
+  --color-neutral-700: #3b4f6b;
+  --color-neutral-500: #6e7f96;
+  --color-neutral-200: #dde3e9;
+  --color-neutral-on-dark-muted: #c2cede;
+
+  /* Turunan Mantis untuk state tombol; teks navy tetap lolos di semuanya (9,16:1 dan 6,52:1). */
+  --color-mantis-hover: #8fd182;
+  --color-mantis-active: #63b554;
+  --color-mantis-subtle: #eef8ec;
+  --color-lime-hover: #e7ef7d;
+  --color-green-subtle: #f0f8f3;
+
+  /* Lapisan transparan untuk elemen di atas permukaan gelap. */
+  --color-paper-alpha-12: rgb(246 247 237 / 0.12);
+  --color-paper-alpha-20: rgb(246 247 237 / 0.2);
+  --color-paper-alpha-24: rgb(246 247 237 / 0.24);
+  --color-navy-alpha-55: rgb(0 31 63 / 0.55);
+  --color-dialog-backdrop: rgb(0 31 63 / 0.6);
+
+  /* Status: tambahan di luar palet, menunggu persetujuan (DESIGN.md bagian 11). */
+  --color-status-danger: #b42318;
+  --color-status-danger-surface: #fdecea;
+  --color-status-warning: #8f4500;
+  --color-status-warning-surface: #fff1dc;
+  --color-status-success: var(--color-brand-green);
+  --color-status-success-surface: var(--color-green-subtle);
+
+  /* Token semantik, dipakai oleh komponen. */
+  --color-surface-page: var(--color-neutral-white);
+  --color-surface-soft: var(--color-brand-paper);
+  --color-surface-raised: var(--color-neutral-white);
+  --color-surface-dark: var(--color-brand-navy);
+  --color-text: var(--color-brand-navy);
+  --color-text-muted: var(--color-neutral-700);
+  --color-text-inverse: var(--color-brand-paper);
+  --color-border: var(--color-neutral-200);
+  /* Batas kontrol form wajib 3:1 terhadap latar (WCAG 1.4.11): 4,09:1 di putih. */
+  --color-border-control: var(--color-neutral-500);
+  /* Mantis gagal sebagai teks di latar terang (2,16:1), jadi hanya dipakai sebagai latar dengan teks navy. */
+  --color-action: var(--color-brand-mantis);
+  --color-action-hover: var(--color-mantis-hover);
+  --color-action-active: var(--color-mantis-active);
+  --color-action-subtle: var(--color-mantis-subtle);
+  --color-action-text: var(--color-brand-navy);
+  /* Garis tepi dan teks tombol sekunder, serta penanda status (aktif, tercentang) di latar terang. */
+  --color-action-outline: var(--color-brand-navy);
+  --color-accent: var(--color-brand-lime);
+  --color-accent-hover: var(--color-lime-hover);
+  --color-accent-text: var(--color-brand-navy);
+  /* Tautan di latar terang berwarna navy dan selalu bergaris bawah, tidak dibedakan warna saja. */
+  --color-link: var(--color-brand-navy);
+  --color-focus-ring: var(--color-brand-blue);
+  --color-border-on-dark: var(--color-paper-alpha-24);
+  --color-surface-on-dark: var(--color-navy-alpha-55);
+  --color-hover-on-dark: var(--color-paper-alpha-12);
+  --color-active-on-dark: var(--color-paper-alpha-20);
+  --color-disabled-surface: var(--color-neutral-200);
+  --color-disabled-text: var(--color-neutral-700);
+
+  /* Lapisan di atas foto hero: navy pekat di sisi teks agar teks putih selalu lolos kontras. */
+  --gradient-hero-overlay: linear-gradient(
+    90deg,
+    var(--color-brand-navy) 0%,
+    rgb(0 31 63 / 0.88) 40%,
+    rgb(0 31 63 / 0.35) 100%
+  );
+  --gradient-hero-overlay-mobile: linear-gradient(
+    180deg,
+    rgb(0 31 63 / 0.86) 0%,
+    var(--color-brand-navy) 75%
+  );
+
+  /* Masker tepi marquee: nama mitra muncul dan hilang perlahan di kedua sisi, bukan terpotong tajam. */
+  --mask-fade-edges: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}

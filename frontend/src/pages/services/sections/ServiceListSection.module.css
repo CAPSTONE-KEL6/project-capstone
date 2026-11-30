@@ -1,0 +1,24 @@
+.layout {
+  display: grid;
+  gap: var(--space-7);
+}
+
+.index {
+  display: none;
+}
+
+.serviceList {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (--viewport-lg) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    align-items: start;
+  }
+
+  .index {
+    display: block;
+  }
+}

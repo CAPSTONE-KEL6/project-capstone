@@ -1,0 +1,51 @@
+.pageHero {
+  --color-text: var(--color-text-inverse);
+  --color-text-muted: var(--color-neutral-on-dark-muted);
+  --color-focus-ring: var(--color-accent);
+
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: var(--page-hero-min-height);
+  padding-block: calc(var(--header-height) + var(--space-7)) var(--space-8);
+  overflow: hidden;
+  background-color: var(--color-surface-dark);
+  color: var(--color-text);
+  isolation: isolate;
+}
+
+.backgroundImage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--gradient-hero-overlay-mobile);
+}
+
+.content {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.title {
+  max-width: 22ch;
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-tight);
+}
+
+.lead {
+  max-width: 48ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
+
+@media (--viewport-lg) {
+  .overlay {
+    background: var(--gradient-hero-overlay);
+  }
+}

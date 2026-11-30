@@ -1,0 +1,114 @@
+.hero {
+  --color-text: var(--color-text-inverse);
+  --color-text-muted: var(--color-neutral-on-dark-muted);
+  --color-focus-ring: var(--color-accent);
+
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: var(--hero-min-height);
+  padding-top: calc(var(--header-height) + var(--space-7));
+  overflow: hidden;
+  background-color: var(--color-surface-dark);
+  color: var(--color-text);
+  isolation: isolate;
+}
+
+.backgroundImage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--gradient-hero-overlay-mobile);
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-7);
+  align-items: center;
+  padding-bottom: var(--space-8);
+}
+
+.message {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.title {
+  max-width: 17ch;
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-tight);
+}
+
+.lead {
+  max-width: 52ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.visual {
+  display: none;
+}
+
+/* Tagline di garis bawah hero, terpisah dari pesan utama. */
+.taglineBar {
+  border-top: 1px solid var(--color-border-on-dark);
+  background-color: var(--color-surface-on-dark);
+}
+
+.tagline {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-4);
+}
+
+.taglineText {
+  font-weight: var(--font-weight-semibold);
+}
+
+.focusAreas {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+@media (--viewport-md) {
+  .tagline {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-5);
+  }
+}
+
+@media (--viewport-lg) {
+  .overlay {
+    background: var(--gradient-hero-overlay);
+  }
+
+  /* Grid 12 kolom: pesan 7 kolom, visual 5 kolom. */
+  .layout {
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    gap: var(--grid-gap);
+  }
+
+  .message {
+    grid-column: span 7;
+  }
+
+  .visual {
+    display: block;
+    grid-column: span 5;
+  }
+}

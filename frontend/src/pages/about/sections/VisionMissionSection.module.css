@@ -1,0 +1,50 @@
+.layout {
+  display: grid;
+  gap: var(--space-7);
+}
+
+.principles {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.principle {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-bold);
+}
+
+.statement {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-heading);
+  letter-spacing: var(--letter-spacing-heading);
+  line-height: var(--line-height-snug);
+  text-wrap: balance;
+}
+
+.collaboration {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.collaborationTitle {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (--viewport-md) {
+  .principles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-7);
+  }
+}

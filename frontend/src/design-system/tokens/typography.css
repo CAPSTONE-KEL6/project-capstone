@@ -1,0 +1,34 @@
+/*
+ * Inter, skala mengikuti referensi metrodata.co.id atas permintaan pemilik (DESIGN.md bagian 4):
+ * judul section sekitar 48px bobot 600, judul kartu 24px/16px bobot 600, isi 14 sampai 16px bobot 400,
+ * tombol 16px bobot 600.
+ */
+:root {
+  --font-family-base: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  /* Judul memakai 600 seperti referensi; 700 hanya untuk angka fakta, wordmark, dan kode tiket. */
+  --font-weight-heading: 600;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-md: 1.125rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: clamp(1.75rem, 1.45rem + 1.25vw, 2.25rem);
+  --font-size-3xl: clamp(2rem, 1.4rem + 2.5vw, 3rem);
+  --font-size-display: clamp(2.5rem, 1.7rem + 3.4vw, 4rem);
+
+  --line-height-tight: 1.2;
+  --line-height-snug: 1.35;
+  --line-height-body: 1.6;
+
+  --letter-spacing-heading: -0.02em;
+  /* Kode yang harus disalin pengunjung (nomor tiket, kode akses): huruf sedikit renggang agar mudah dibaca. */
+  --letter-spacing-code: 0.04em;
+
+  --measure-text: 62ch;
+}

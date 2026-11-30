@@ -1,0 +1,33 @@
+.section {
+  background: var(--section-background);
+  color: var(--color-text);
+}
+
+.tonePaper {
+  --section-background: var(--color-surface-soft);
+}
+
+.toneWhite {
+  --section-background: var(--color-surface-raised);
+}
+
+.toneNavy {
+  --section-background: var(--color-surface-dark);
+  --color-text: var(--color-text-inverse);
+  --color-text-muted: var(--color-neutral-on-dark-muted);
+  --color-link: var(--color-text-inverse);
+  --color-focus-ring: var(--color-accent);
+  --color-border: var(--color-border-on-dark);
+}
+
+.spacingCompact {
+  padding-block: var(--space-section-compact);
+}
+
+.spacingRoomy {
+  padding-block: var(--space-section-roomy);
+}
+
+.divider {
+  border-top: 1px solid var(--color-border);
+}

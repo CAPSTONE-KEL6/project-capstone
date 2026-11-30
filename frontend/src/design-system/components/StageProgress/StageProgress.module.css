@@ -1,0 +1,74 @@
+.stageProgress {
+  position: relative;
+}
+
+.track {
+  position: absolute;
+  top: 1rem;
+  right: 10%;
+  left: 10%;
+  height: 3px;
+  border-radius: var(--radius-tag);
+  background-color: var(--color-neutral-200);
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--color-action);
+  transform-origin: left center;
+}
+
+.stageList {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--color-neutral-500);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-raised);
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.stageName {
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.stageDone .marker {
+  border-color: var(--color-action);
+  background-color: var(--color-action);
+  color: var(--color-action-text);
+}
+
+.stageCurrent .marker {
+  border-color: var(--color-brand-navy);
+  background-color: var(--color-brand-navy);
+  color: var(--color-accent);
+}
+
+.stageCurrent .stageName {
+  color: var(--color-brand-navy);
+  font-weight: var(--font-weight-bold);
+}

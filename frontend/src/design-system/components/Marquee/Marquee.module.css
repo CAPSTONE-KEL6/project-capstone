@@ -1,0 +1,67 @@
+.marquee {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.viewport {
+  display: flex;
+  gap: var(--marquee-gap);
+  overflow: hidden;
+  mask-image: var(--mask-fade-edges);
+}
+
+/* Tiap salinan minimal selebar layar sehingga sambungan putaran tidak pernah terlihat. */
+.group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-around;
+  gap: var(--marquee-gap);
+  min-width: 100%;
+  margin: 0;
+  padding: 0;
+  animation: marquee-scroll var(--duration-marquee) linear infinite;
+}
+
+.viewport:hover .group,
+.viewport:focus-within .group,
+.paused .group {
+  animation-play-state: paused;
+}
+
+.staticGroup {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-5) var(--marquee-gap);
+  animation: none;
+}
+
+.pauseButton {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: var(--space-2);
+  min-height: var(--tap-target-min);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-control);
+  background-color: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  transition: background-color var(--duration-fast) var(--easing-standard);
+}
+
+.pauseButton:hover {
+  background-color: var(--color-action-subtle);
+}
+
+.pauseButton:active {
+  background-color: var(--color-disabled-surface);
+}
+
+@keyframes marquee-scroll {
+  to {
+    transform: translateX(calc(-100% - var(--marquee-gap)));
+  }
+}

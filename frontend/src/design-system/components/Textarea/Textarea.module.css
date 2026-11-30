@@ -1,0 +1,7 @@
+.textarea {
+  composes: control from '../FormField/FormField.module.css';
+
+  min-height: var(--textarea-min-height);
+  line-height: var(--line-height-body);
+  resize: vertical;
+}

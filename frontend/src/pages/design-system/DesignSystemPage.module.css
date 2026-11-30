@@ -1,0 +1,164 @@
+/* Gaya khusus katalog: bingkai contoh dan baris token. Semua nilai dari token design system. */
+
+.topic {
+  scroll-margin-top: var(--sticky-index-top);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.topic:last-child {
+  border-bottom: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tokenList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.tokenRow {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tokenName {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.swatchGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.swatch {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.swatchColor {
+  height: var(--space-9);
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.spaceBar {
+  height: var(--space-3);
+  border-radius: var(--radius-tag);
+  background-color: var(--color-action);
+}
+
+.radiusSample {
+  width: var(--space-9);
+  height: var(--space-8);
+  border: 2px solid var(--color-brand-navy);
+}
+
+.shadowSample {
+  height: var(--space-8);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-raised);
+}
+
+/* Contoh pola section ditampilkan di dalam bingkai agar terlihat sebagai blok utuh. */
+.previewFrame {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.previewInset {
+  padding: var(--space-5);
+}
+
+.gridDemo > * {
+  padding-block: var(--space-4);
+  border-radius: var(--radius-tag);
+  background-color: var(--color-action-subtle);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+
+.twelveColumns {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+@media (--viewport-lg) {
+  .twelveColumns {
+    gap: var(--grid-gap);
+  }
+}
+
+.toneSample {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.toneWhite {
+  background-color: var(--color-surface-page);
+}
+
+.tonePaper {
+  background-color: var(--color-surface-soft);
+}
+
+.toneNavy {
+  border-color: var(--color-surface-dark);
+  background-color: var(--color-surface-dark);
+  color: var(--color-text-inverse);
+}
+
+.demoHeading {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-heading);
+}
+
+.tiltDemo {
+  display: grid;
+  place-items: center;
+  min-height: var(--partner-logo-box-width);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-dark);
+  color: var(--color-text-inverse);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+
+.parallaxDemo {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-card);
+}
+
+@media (--viewport-md) {
+  .tokenRow {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}

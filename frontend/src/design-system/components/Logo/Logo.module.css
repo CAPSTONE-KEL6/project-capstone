@@ -1,0 +1,24 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-target-min);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* Logo diletakkan di atas plat terang agar tetap terbaca di header transparan maupun section gelap. */
+.image {
+  width: var(--logo-mark-size);
+  height: var(--logo-mark-size);
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background-color: var(--color-brand-paper);
+}
+
+.wordmark {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+  line-height: var(--line-height-tight);
+}

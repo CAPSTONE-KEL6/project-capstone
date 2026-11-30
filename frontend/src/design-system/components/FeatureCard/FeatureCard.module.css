@@ -1,0 +1,93 @@
+.featureCard {
+  --color-text: var(--color-brand-navy);
+  --color-text-muted: var(--color-neutral-700);
+  --color-focus-ring: var(--color-brand-blue);
+  --color-link: var(--color-brand-navy);
+
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-raised);
+  color: var(--color-text);
+  transition:
+    box-shadow var(--duration-base) var(--easing-standard),
+    transform var(--duration-base) var(--easing-standard);
+}
+
+/* Kartu naik sedikit saat disentuh kursor: memberi tanda bagian ini bisa dijelajahi. */
+.featureCard:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.media {
+  overflow: hidden;
+  background-color: var(--color-surface-raised);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  transition: transform var(--duration-slow) var(--easing-emphasized);
+}
+
+.featureCard:hover .image {
+  transform: scale(1.05);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-3);
+  align-content: center;
+  padding: var(--space-5);
+}
+
+.eyebrow {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.title {
+  font-size: var(--font-size-xl);
+}
+
+.layoutHorizontal .title {
+  font-size: var(--font-size-2xl);
+}
+
+.description {
+  max-width: 46ch;
+  color: var(--color-text-muted);
+}
+
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.action {
+  margin-top: var(--space-2);
+}
+
+@media (--viewport-md) {
+  .layoutHorizontal {
+    grid-template-columns: 1.1fr 1fr;
+  }
+
+  .layoutHorizontal .image {
+    aspect-ratio: auto;
+    min-height: var(--feature-media-min-height);
+  }
+
+  .layoutHorizontal .body {
+    padding: var(--space-7) var(--space-6);
+  }
+
+  .layoutHorizontal.reversed .media {
+    order: 2;
+  }
+}

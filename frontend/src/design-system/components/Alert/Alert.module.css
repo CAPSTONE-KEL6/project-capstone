@@ -1,0 +1,28 @@
+.alert {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-sm);
+}
+
+.icon {
+  margin-top: 0.15em;
+  font-size: var(--font-size-lg);
+}
+
+.toneInfo {
+  background-color: var(--color-disabled-surface);
+  color: var(--color-brand-navy);
+}
+
+.toneSuccess {
+  background-color: var(--color-status-success-surface);
+  color: var(--color-status-success);
+}
+
+.toneDanger {
+  background-color: var(--color-status-danger-surface);
+  color: var(--color-status-danger);
+}

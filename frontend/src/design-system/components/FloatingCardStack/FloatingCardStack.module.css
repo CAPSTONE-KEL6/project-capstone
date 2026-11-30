@@ -1,0 +1,33 @@
+/* Geometri 3D (perspektif, kedalaman, sudut) khusus visual ini, bukan nilai skala UI. */
+.stage {
+  perspective: 1200px;
+}
+
+.tilt {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+
+/* Rasio 1,586 adalah rasio kartu bank standar (ISO/IEC 7810 ID-1). */
+.card {
+  position: absolute;
+  width: 78%;
+  aspect-ratio: 1.586;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background-color: var(--color-neutral-white);
+  box-shadow: var(--shadow-floating-card);
+}
+
+.back {
+  top: 0;
+  right: 0;
+  transform: translateZ(-40px) rotate(8deg);
+}
+
+.front {
+  bottom: 0;
+  left: 0;
+  transform: translateZ(60px) rotate(-6deg);
+}
