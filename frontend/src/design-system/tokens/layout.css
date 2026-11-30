@@ -1,0 +1,29 @@
+:root {
+  /* Lebar isi 1200 px seperti situs korporat referensi; semua section memakai container yang sama. */
+  --container-width-default: 75rem;
+  --container-width-narrow: 46rem;
+  --container-gutter: clamp(1rem, 4vw, 2.5rem);
+
+  /* Grid 12 kolom: dipakai lewat preset komponen Grid, bukan ditulis ulang di halaman. */
+  --grid-columns: 12;
+  --grid-gap: clamp(1rem, 0.5rem + 2vw, 2rem);
+
+  --header-height: 4.5rem;
+  --header-height-compact: 3.75rem;
+  --hero-min-height: min(48rem, 100svh);
+  --page-hero-min-height: min(32rem, 80svh);
+  --dialog-width: 34rem;
+  --tap-target-min: 44px;
+  --textarea-min-height: 9rem;
+  --checkbox-size: 1.25rem;
+  --button-height-large: 3.25rem;
+  --logo-mark-size: 2.75rem;
+  --feature-media-min-height: 22rem;
+  --marquee-gap: clamp(1rem, 3vw, 2rem);
+  --partner-logo-box-width: 16rem;
+  --partner-logo-box-height: 7rem;
+  --partner-logo-max-height: 4.5rem;
+  --accent-rule-width: 4rem;
+  --accent-rule-height: 4px;
+  --sticky-index-top: calc(var(--header-height-compact) + var(--space-6));
+}

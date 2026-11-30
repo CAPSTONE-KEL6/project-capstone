@@ -1,0 +1,57 @@
+.layout {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.request {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.formCard {
+  --color-focus-ring: var(--color-brand-blue);
+
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-raised);
+}
+
+/* Panel navy: kontak langsung dibedakan jelas dari formulir, dan lime dipakai untuk ikonnya. */
+.contactPanel {
+  --color-text: var(--color-text-inverse);
+  --color-text-muted: var(--color-neutral-on-dark-muted);
+  --color-link: var(--color-text-inverse);
+  --color-focus-ring: var(--color-accent);
+
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-dark);
+  color: var(--color-text);
+}
+
+.contactTitle {
+  font-size: var(--font-size-xl);
+}
+
+@media (--viewport-md) {
+  .formCard {
+    padding: var(--space-6);
+  }
+}
+
+@media (--viewport-lg) {
+  .layout {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: var(--space-7);
+  }
+
+  .contactPanel {
+    position: sticky;
+    top: calc(var(--header-height-compact) + var(--space-5));
+    margin-top: var(--space-8);
+  }
+}

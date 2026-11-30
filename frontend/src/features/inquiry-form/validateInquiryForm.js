@@ -1,0 +1,62 @@
+/*
+ * Validasi sisi klien untuk POST /api/inquiries. Aturannya mengikuti server (backend/server.js) dan
+ * docs/API.md agar pengunjung tahu kesalahannya sebelum mengirim; server tetap memvalidasi ulang.
+ */
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+
+export const INQUIRY_LIMITS = {
+  nameMaxLength: 100,
+  emailMaxLength: 120,
+  institutionMaxLength: 150,
+  descriptionMaxLength: 3000,
+  attachmentMaxMegabytes: 5,
+};
+
+export const ATTACHMENT_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
+export const ATTACHMENT_ACCEPT = ATTACHMENT_EXTENSIONS.map((extension) => `.${extension}`).join(',');
+
+export function validateAttachment(file) {
+  if (!file) {
+    return undefined;
+  }
+  const extension = file.name.split('.').pop().toLowerCase();
+  if (!ATTACHMENT_EXTENSIONS.includes(extension)) {
+    return 'Berkas harus berformat PDF, DOC, DOCX, XLS, atau XLSX.';
+  }
+  if (file.size > INQUIRY_LIMITS.attachmentMaxMegabytes * BYTES_PER_MEGABYTE) {
+    return `Ukuran berkas maksimal ${INQUIRY_LIMITS.attachmentMaxMegabytes} MB.`;
+  }
+  return undefined;
+}
+
+function validateEmail(email) {
+  const trimmedEmail = email.trim();
+  if (!trimmedEmail) {
+    return 'Isi email Anda.';
+  }
+  if (!EMAIL_PATTERN.test(trimmedEmail) || trimmedEmail.length > INQUIRY_LIMITS.emailMaxLength) {
+    return 'Format email belum benar, contoh: nama@instansi.co.id.';
+  }
+  return undefined;
+}
+
+/** Mengembalikan objek { namaField: pesan } berisi field yang belum valid saja. */
+export function validateInquiryForm(values, attachment) {
+  const errors = {
+    nama: values.nama.trim() ? undefined : 'Isi nama lengkap Anda.',
+    email: validateEmail(values.email),
+    instansi: values.instansi.trim() ? undefined : 'Isi nama instansi Anda.',
+    jenis: values.jenis ? undefined : 'Pilih jenis instansi.',
+    kategori: values.kategori ? undefined : 'Pilih kategori kebutuhan.',
+    target: values.target ? undefined : 'Pilih target waktu mulai.',
+    keterangan: values.keterangan.trim() ? undefined : 'Jelaskan kebutuhan Anda.',
+    lampiran: validateAttachment(attachment),
+    persetujuan: values.persetujuan
+      ? undefined
+      : 'Centang persetujuan agar kami boleh memakai data ini untuk menindaklanjuti kebutuhan Anda.',
+  };
+
+  return Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
+}

@@ -1,0 +1,6 @@
+/* Dipakai di CSS lain sebagai @media (--viewport-md). Diproses oleh postcss-custom-media. */
+@custom-media --viewport-md (min-width: 48rem);
+@custom-media --viewport-lg (min-width: 64rem);
+/* Navigasi desktop lengkap (4 menu + 2 jalur utilitas + CTA) baru muat mulai lebar ini. */
+@custom-media --viewport-xl (min-width: 75rem);
+@custom-media --viewport-below-md (max-width: 47.99rem);

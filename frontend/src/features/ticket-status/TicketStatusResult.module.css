@@ -1,0 +1,24 @@
+.result {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.ticketNumber {
+  font-size: var(--font-size-lg);
+}
+
+.details {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.details dt {
+  color: var(--color-neutral-700);
+  font-size: var(--font-size-sm);
+}
+
+.details dd {
+  font-weight: var(--font-weight-semibold);
+}

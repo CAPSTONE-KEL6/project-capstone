@@ -1,73 +1,92 @@
-# PT Indo Buana Berkah: Website dan CRM-lite
+# Website Company Profile & CRM-lite PT Indo Buana Berkah
 
-Aplikasi web yang berfungsi penuh: situs company profile, formulir inquiry dengan unggah dokumen,
-cek status tiket, dan CRM-lite internal (login, scoring, SLA, pipeline, aktivitas, pengingat, email, log audit).
+Capstone Kelompok 6, Sistem Informasi Telkom University 2026/2027.
 
-## 1. Menjalankan (lokal)
-Butuh **Node.js 22.13 atau lebih baru** (LTS 22 atau 24). SQLite memakai modul bawaan Node, jadi tidak ada yang perlu dikompilasi.
+Website publik untuk calon klien B2B (profil, produk kartu dan chip, layanan TI, pengajuan kebutuhan, cek status tiket) dan CRM-lite internal untuk staf (prospek, skor prioritas, SLA, pipeline).
+
+## Struktur folder
+
+```
+project-capstone/
+├── frontend/   Tampilan web (React + Vite)
+├── backend/    Server API, database, email (Node.js + Express)
+└── docs/       Dokumen project
+```
+
+### `docs/`
+
+| File | Isi |
+|---|---|
+| `PRD.md` | Kebutuhan produk: pengguna, halaman, fitur (FR), non-fungsional (NFR), aturan skor dan SLA, kriteria uji |
+| `API.md` | Kontrak API antara frontend dan backend |
+| `DESIGN.md` | Arah visual: warna, font, tata letak 12 kolom, pola section, gerak |
+| `design-references/` | Palet warna, kredit foto, dan sumber logo mitra (`photo-credits.md`) |
+
+### `frontend/src/`
+
+```
+src/
+├── design-system/        Semua tampilan dasar diambil dari sini
+│   ├── tokens/           Nilai desain: colors, typography, spacing, radius, elevation, z-index, motion (css + js), layout, breakpoints
+│   ├── global-styles/    reset.css dan global.css
+│   ├── animation/        gsapRuntime.js (GSAP + ScrollTrigger terdaftar sekali) dan useScrollAnimation.js
+│   ├── components/       Satu folder per komponen: dasar (Button/, TextField/, Card/, ...), tata letak
+│   │                     (Section/, Container/, Grid/, Stack/, SectionHeading/), pola section (HomeHero/,
+│   │                     PageHero/, MediaSplit/, PartnerLogoMarquee/, CallToActionBand/, SiteFooter/, ...),
+│   │                     dan gerak (ScrollReveal/, SplitHeading/, CountUp/, PageTransition/)
+│   ├── index.js          Pintu ekspor semua komponen
+│   └── styles.css        Pintu masuk semua token dan style global
+├── pages/                Satu folder per halaman (home/, about/, products/, services/, staff-login/,
+│                         design-system/, not-found/); bagian halaman di sections/
+├── features/             Fitur lintas halaman (inquiry-form/, ticket-status/, company-contact/)
+├── layouts/              Kerangka halaman (header + footer)
+├── content/              Teks dan data konten halaman
+├── hooks/                Hook React yang dipakai bersama
+├── App.jsx               Daftar route
+└── main.jsx              Titik awal aplikasi
+```
+
+Gambar dan logo ada di `frontend/public/` (`brand/`, `images/<kategori>/`, logo mitra di `images/partners/`).
+
+### `backend/`
+
+```
+backend/
+├── server.js     Rute API, autentikasi, keamanan
+├── lib.js        Database, skor prioritas, SLA, email
+├── scripts/      test.js, seed-demo.js, user-add.js
+├── public/       Tampilan HTML lama (akan digantikan frontend React)
+└── README.md     Detail menjalankan dan memasang backend
+```
+
+## Menjalankan
+
+Butuh Node.js 22.13 atau lebih baru.
 
 ```bash
+# Backend (http://localhost:3000)
+cd backend
 npm install
 npm start
+
+# Frontend (http://localhost:5173), di terminal lain
+cd frontend
+npm install
+npm run dev
 ```
 
-Saat pertama kali dijalankan, akun **administrator** dibuat dan **password-nya dicetak di konsol** (hanya sekali).
-Buka `http://localhost:3000`. CRM ada di tautan **Login Staf (CRM)** pada footer, atau `http://localhost:3000/#crm`.
+Frontend meneruskan semua request `/api` ke backend di port 3000. Katalog design system bisa dilihat di `http://localhost:5173/design-system`.
 
-Ingin password sendiri? Set `ADMIN_EMAIL` dan `ADMIN_PASSWORD` sebelum menjalankan pertama kali.
+Tes backend: `cd backend && npm test`.
 
-## 2. Pengguna dan peran
-| Peran | Hak akses |
-|---|---|
-| Administrator | Semua: menugaskan PIC, mengubah tahapan, pengaturan skor dan SLA, kelola pengguna, log audit |
-| PIC penjualan | Hanya prospek yang ditugaskan kepadanya: ubah tahapan, catat aktivitas, kirim email |
-| Manajer | Melihat seluruh prospek, dashboard, dan log audit (hanya baca) |
+Akun untuk login dan isi file `.env` (dibuat sendiri, tidak ada di repo) dijelaskan di [`backend/README.md`](backend/README.md).
 
-Tambah pengguna lewat **CRM, Pengaturan, Tambah pengguna**, atau lewat terminal:
-`npm run user:add -- "Nama" email@perusahaan.co.id pic "password-minimal-10"`.
+## Aturan singkat
 
-## 3. Konfigurasi
-Salin `.env.example` dan isi sesuai kebutuhan, lalu jalankan `node --env-file=.env server.js` (Node 20.6 ke atas),
-atau set sebagai environment variable. Yang penting:
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`: **tanpa SMTP, email tidak terkirim**; isinya hanya dicatat di tabel `outbox`.
-- `PUBLIC_URL`: alamat situs pada email konfirmasi.
-- `ADMIN_NOTIFY`: email staf yang diberi tahu tiap ada inquiry baru.
-- `DATA_DIR`: lokasi basis data dan dokumen unggahan (default `./data`).
-
-## 4. Data contoh (opsional)
-Hanya untuk percobaan, pada basis data kosong: `npm run seed:demo`. Password akun contoh dicetak di konsol.
-**Jangan jalankan pada data sebenarnya.**
-
-## 5. Pengujian
-`npm test` menjalankan 42 pengujian otomatis (validasi, keamanan, hak akses, scoring, SLA, status tiket) dengan basis data sementara.
-
-## 6. Memasang di server (produksi)
-1. Siapkan server dengan Node.js 22.13+ dan **HTTPS** (disarankan Caddy atau Nginx sebagai reverse proxy).
-2. Set `NODE_ENV=production` dan `TRUST_PROXY=1` (cookie sesi menjadi `Secure`, alamat IP pengunjung dibaca dari proxy).
-3. Jalankan dengan pengelola proses, misalnya `pm2 start server.js --name ibb-web` atau layanan systemd.
-4. **Cadangkan folder `data/`** (berisi `ibb.db` dan folder `uploads/`) secara berkala.
-5. Isi SMTP dan ganti password admin awal.
-
-## 7. Keamanan yang sudah ada
-Password di-hash (bcrypt); sesi cookie `HttpOnly` dan `SameSite=Lax` dengan masa berlaku 8 jam; login dikunci setelah 5 kegagalan;
-pembatas laju pada inquiry dan cek status; header CSRF pada seluruh permintaan tulis; kueri berparameter; validasi sisi server;
-dokumen hanya PDF, DOC, DOCX, XLS, XLSX maksimal 5 MB dengan pemeriksaan isi berkas, disimpan dengan nama acak di luar folder publik;
-cek status memakai kode akses acak (disimpan sebagai hash); honeypot anti-bot; header keamanan dan CSP; log audit.
-
-## 8. Batasan yang perlu diketahui
-- Node 22 menampilkan peringatan "SQLite is an experimental feature" saat start; ini normal dan tidak memengaruhi fungsi.
-- SQLite cocok untuk satu server dengan beban kecil sampai menengah (sesuai volume inquiry PT IBB). Untuk banyak server, ganti ke PostgreSQL.
-- Belum ada: lupa password, autentikasi dua langkah, verifikasi email pengunjung, dan penghapusan atau anonimisasi data otomatis.
-  Permintaan penghapusan data pribadi (UU PDP) saat ini ditangani manual lewat basis data.
-- Pembatas laju disimpan di memori proses (hilang saat restart).
-- Jam kerja SLA (Senin sampai Jumat, 09.00 sampai 17.00) mengikuti zona waktu server; atur `TZ=Asia/Jakarta` bila perlu. Hari libur nasional belum diperhitungkan.
-- Biaya hosting dan pengelolaan domain di luar cakupan aplikasi.
-
-## 9. Struktur
-```
-server.js        rute API, autentikasi, keamanan
-lib.js           basis data, skor, SLA, email
-public/          index.html, crm.js, crm.css
-scripts/         test.js, seed-demo.js, user-add.js
-data/            (dibuat otomatis) ibb.db dan uploads/
-```
+- **Penamaan:** nama file dan folder menjelaskan isinya. Komponen `PascalCase.jsx` (`Button.jsx`), hook `useNamaHal.js`, folder `kebab-case`. Hindari nama generik seperti `utils.js`, `helpers.js`, `misc/`, `final`, `v2`.
+- **Design system:** halaman hanya merangkai komponen dari `design-system/`. Warna, ukuran, jarak, dan durasi selalu diambil dari `tokens/`, tidak ditulis langsung. Ubah token untuk mengubah seluruh aplikasi.
+- **Tata letak:** setiap section = `Section` > `Container` > `Stack gap="heading"` berisi `SectionHeading` lalu isi; kolom memakai preset `Grid` (12 kolom), bukan grid buatan sendiri.
+- **Gerak:** animasi scroll memakai GSAP lewat komponen design system (`ScrollReveal`, `SplitHeading`, `CountUp`, `ParallaxImage`); komponen baru memakai hook `design-system/animation/useScrollAnimation.js`; durasi dan easing dari `tokens/motion.js`. Semua berhenti saat pengguna memilih reduced motion.
+- **Breakpoint CSS:** tulis `@media (--viewport-md)` atau `(--viewport-lg)`; nilainya ada di `tokens/breakpoints.css`.
+- **API:** perubahan bentuk request/response ditulis dulu di `docs/API.md`, baru diubah di kode.
+- **Bahasa:** teks antarmuka Bahasa Indonesia; nama variabel dan fungsi boleh Bahasa Inggris.

@@ -1,0 +1,79 @@
+.serviceCard {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-raised);
+  color: var(--color-text);
+  transition: border-color var(--duration-base) var(--easing-standard);
+}
+
+.serviceCard:has(.link:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.number {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  font-size: var(--font-size-xl);
+}
+
+.link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+/* Area klik tautan judul meliputi seluruh kartu. */
+.link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.description {
+  color: var(--color-text-muted);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.arrow {
+  transition: transform var(--duration-base) var(--easing-emphasized);
+}
+
+/* Sorot hanya untuk perangkat dengan kursor agar ketukan di ponsel tidak meninggalkan state. */
+@media (hover: hover) {
+  .serviceCard:hover {
+    border-color: var(--color-brand-navy);
+  }
+
+  .serviceCard:hover .link {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .serviceCard:hover .arrow {
+    transform: translateX(var(--space-1));
+  }
+}

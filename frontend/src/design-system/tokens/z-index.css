@@ -1,0 +1,6 @@
+/* Urutan lapisan: konten < header lengket < dialog dan menu. */
+:root {
+  --z-index-base: 0;
+  --z-index-header: 100;
+  --z-index-overlay: 200;
+}

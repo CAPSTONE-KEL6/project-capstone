@@ -1,0 +1,10 @@
+/* Nilai yang sama dipakai animasi JS di motion.js; ubah keduanya bersamaan. */
+:root {
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 600ms;
+  /* Satu putaran penuh marquee mitra: cukup pelan agar logo terbaca sambil bergerak. */
+  --duration-marquee: 36s;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --easing-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+}

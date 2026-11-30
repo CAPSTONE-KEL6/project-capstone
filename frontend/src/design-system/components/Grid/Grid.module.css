@@ -1,0 +1,71 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--grid-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alignCenter {
+  align-items: center;
+}
+
+.alignStart {
+  align-items: start;
+}
+
+@media (--viewport-md) {
+  .cards2,
+  .cards3,
+  .cards4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (--viewport-lg) {
+  .split57,
+  .split75,
+  .split66,
+  .cards3,
+  .cards4,
+  .aside39 {
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  }
+
+  .split57 > :nth-child(odd) {
+    grid-column: span 5;
+  }
+
+  .split57 > :nth-child(even) {
+    grid-column: span 7;
+  }
+
+  .split75 > :nth-child(odd) {
+    grid-column: span 7;
+  }
+
+  .split75 > :nth-child(even) {
+    grid-column: span 5;
+  }
+
+  .split66 > * {
+    grid-column: span 6;
+  }
+
+  .cards3 > * {
+    grid-column: span 4;
+  }
+
+  .cards4 > * {
+    grid-column: span 3;
+  }
+
+  .aside39 > :first-child {
+    grid-column: span 3;
+  }
+
+  .aside39 > :not(:first-child) {
+    grid-column: span 9;
+  }
+}

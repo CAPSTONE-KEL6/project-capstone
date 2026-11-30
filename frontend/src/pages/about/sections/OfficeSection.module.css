@@ -1,0 +1,25 @@
+.layout {
+  display: grid;
+  gap: var(--space-7);
+}
+
+.details {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-raised);
+}
+
+@media (--viewport-md) {
+  .details {
+    padding: var(--space-6);
+  }
+}
+
+@media (--viewport-lg) {
+  .layout {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: var(--space-8);
+  }
+}

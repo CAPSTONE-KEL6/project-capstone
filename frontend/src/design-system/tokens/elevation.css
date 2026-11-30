@@ -1,0 +1,7 @@
+/* Halaman datar secara default; bayangan hanya untuk elemen yang melayang (menu, popover, modal). */
+:root {
+  --shadow-overlay: 0 12px 32px rgb(0 31 63 / 0.16);
+  --shadow-header: 0 4px 20px rgb(0 31 63 / 0.1);
+  --shadow-floating-card: 0 30px 60px rgb(0 0 0 / 0.35);
+  --shadow-card-hover: 0 18px 40px rgb(0 31 63 / 0.14);
+}

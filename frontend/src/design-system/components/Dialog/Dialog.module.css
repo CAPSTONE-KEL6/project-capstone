@@ -1,0 +1,65 @@
+.dialog {
+  width: min(var(--dialog-width), calc(100% - 2 * var(--container-gutter)));
+  max-height: calc(100svh - 2 * var(--space-5));
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-dialog);
+  background-color: var(--color-surface-raised);
+  color: var(--color-brand-navy);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog::backdrop {
+  background-color: var(--color-dialog-backdrop);
+}
+
+.dialog[open] {
+  animation: dialog-enter var(--duration-base) var(--easing-emphasized);
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.title {
+  font-size: var(--font-size-xl);
+}
+
+.description {
+  color: var(--color-neutral-700);
+}
+
+.closeButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-target-min);
+  height: var(--tap-target-min);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background-color: transparent;
+  color: var(--color-brand-navy);
+  font-size: var(--font-size-xl);
+}
+
+.closeButton:hover {
+  background-color: var(--color-disabled-surface);
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}

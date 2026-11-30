@@ -1,0 +1,21 @@
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  /* Jarak antar section berbeda ukuran agar ritme halaman tidak seragam (RHYTHM 3). */
+  --space-section-compact: clamp(3rem, 2rem + 4vw, 5rem);
+  --space-section-roomy: clamp(4rem, 2.5rem + 6vw, 8rem);
+
+  /* Jarak tetap antar bagian di dalam section: judul ke isi, dan antar kelompok isi. */
+  --space-heading-to-content: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --space-stack-tight: var(--space-3);
+  --space-stack-default: var(--space-5);
+  --space-stack-loose: var(--space-7);
+}

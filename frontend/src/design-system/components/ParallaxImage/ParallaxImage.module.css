@@ -1,0 +1,14 @@
+.frame {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Foto 130% tinggi bingkai; geser parallax maksimal 10% x 130% = 13% < 15% ruang lebih di tiap sisi. */
+.image {
+  position: absolute;
+  top: -15%;
+  left: 0;
+  width: 100%;
+  height: 130%;
+  object-fit: cover;
+}

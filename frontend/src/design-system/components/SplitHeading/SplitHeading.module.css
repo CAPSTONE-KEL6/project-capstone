@@ -1,0 +1,16 @@
+.splitHeading {
+  text-wrap: balance;
+}
+
+/* Kata dipotong di garis dasar agar terlihat naik dari baliknya; ruang bawah menjaga huruf g, j, y. */
+.wordMask {
+  display: inline-block;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.word {
+  display: inline-block;
+}

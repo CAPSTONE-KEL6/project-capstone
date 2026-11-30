@@ -1,0 +1,24 @@
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gapTight {
+  gap: var(--space-stack-tight);
+}
+
+.gapDefault {
+  gap: var(--space-stack-default);
+}
+
+.gapLoose {
+  gap: var(--space-stack-loose);
+}
+
+.gapHeading {
+  gap: var(--space-heading-to-content);
+}
+
+.alignStart {
+  justify-items: start;
+}

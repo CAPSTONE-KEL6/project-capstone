@@ -1,0 +1,48 @@
+.form {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* float membuat legend menjadi item grid biasa sehingga bisa membentang di atas kolom field. */
+.legend {
+  float: left;
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-heading);
+}
+
+/* Disembunyikan di luar layar, bukan display:none, agar bot pengisi otomatis tetap mengisinya. */
+.honeypot {
+  position: absolute;
+  left: -100vw;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.submit {
+  justify-self: start;
+}
+
+@media (--viewport-md) {
+  .group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
+  }
+
+  .fullWidth {
+    grid-column: 1 / -1;
+  }
+}

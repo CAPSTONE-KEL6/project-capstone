@@ -1,0 +1,147 @@
+/* Footer navy: kolom disusun dari isi nyata situs (perusahaan, produk, layanan, kontak), bukan template. */
+.siteFooter {
+  --color-text: var(--color-text-inverse);
+  --color-text-muted: var(--color-neutral-on-dark-muted);
+  --color-focus-ring: var(--color-accent);
+
+  padding-block: var(--space-8) var(--space-6);
+  background-color: var(--color-surface-dark);
+  color: var(--color-text);
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-7) var(--space-6);
+}
+
+.identity {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-4);
+  max-width: var(--container-width-narrow);
+}
+
+.description {
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target-min);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border-on-dark);
+  border-radius: var(--radius-control);
+  background-color: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard);
+}
+
+.action:hover {
+  border-color: var(--color-text);
+  background-color: var(--color-hover-on-dark);
+}
+
+.action:active {
+  background-color: var(--color-active-on-dark);
+}
+
+.actionIcon {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lg);
+}
+
+.groupTitle {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: normal;
+}
+
+.linkList {
+  display: grid;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target-min);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: color var(--duration-fast) var(--easing-standard);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.contact {
+  display: grid;
+  justify-items: start;
+  font-style: normal;
+}
+
+.addressLine {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.contact p:first-child {
+  margin-bottom: var(--space-2);
+}
+
+.hours {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.copyright {
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-on-dark);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+@media (--viewport-md) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .identity {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (--viewport-lg) {
+  .grid {
+    grid-template-columns: 1fr 1fr 1.3fr 1.4fr;
+  }
+}
+
+/* Identitas baru masuk sebaris dengan kolom tautan saat lebar cukup untuk lima kolom. */
+@media (--viewport-xl) {
+  .grid {
+    grid-template-columns: 1.6fr 1fr 1fr 1.3fr 1.5fr;
+  }
+
+  .identity {
+    grid-column: auto;
+  }
+}

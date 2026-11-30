@@ -1,0 +1,104 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target-min);
+  border: 2px solid transparent;
+  border-radius: var(--radius-control);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-snug);
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--easing-standard),
+    border-color var(--duration-fast) var(--easing-standard),
+    color var(--duration-fast) var(--easing-standard),
+    transform var(--duration-fast) var(--easing-standard);
+}
+
+/* Tekanan terasa: tombol sedikit menyusut saat ditekan. */
+.button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.button:hover {
+  text-decoration: none;
+}
+
+.sizeMedium {
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--font-size-base);
+}
+
+.sizeLarge {
+  min-height: var(--button-height-large);
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--font-size-md);
+}
+
+.icon {
+  display: inline-flex;
+  font-size: 1.25em;
+}
+
+.primary {
+  background-color: var(--color-action);
+  color: var(--color-action-text);
+}
+
+.primary:hover {
+  background-color: var(--color-action-hover);
+}
+
+.primary:active {
+  background-color: var(--color-action-active);
+}
+
+.accent {
+  background-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.accent:hover {
+  background-color: var(--color-accent-hover);
+}
+
+.accent:active {
+  border-color: var(--color-accent-text);
+}
+
+.secondary {
+  background-color: transparent;
+  border-color: var(--color-action-outline);
+  color: var(--color-action-outline);
+}
+
+.secondary:hover {
+  background-color: var(--color-action-subtle);
+}
+
+.secondary:active {
+  background-color: var(--color-action-active);
+}
+
+.secondaryInverse {
+  background-color: transparent;
+  border-color: var(--color-text-inverse);
+  color: var(--color-text-inverse);
+}
+
+.secondaryInverse:hover {
+  background-color: var(--color-hover-on-dark);
+}
+
+.secondaryInverse:active {
+  background-color: var(--color-active-on-dark);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  background-color: var(--color-disabled-surface);
+  border-color: var(--color-disabled-surface);
+  color: var(--color-disabled-text);
+}

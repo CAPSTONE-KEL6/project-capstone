@@ -1,0 +1,36 @@
+.callToActionBand {
+  padding-block: var(--space-section-compact);
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: start;
+}
+
+.message {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure-text);
+}
+
+.title {
+  font-size: var(--font-size-3xl);
+  line-height: var(--line-height-tight);
+}
+
+.lead {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
+
+@media (--viewport-lg) {
+  .layout {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--space-8);
+  }
+}
