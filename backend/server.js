@@ -137,7 +137,7 @@ app.post('/api/logout', auth(), (req, res) => {
 app.get('/api/me', auth(), (req, res) => res.json(req.user));
 
 // ---------- CRM ----------
-const canEdit = (u, l) => u.peran === 'admin' || (u.peran === 'pic' && l.pic_id === u.id);
+const canEdit = (u, l) => u.peran === 'manajer' || (u.peran === 'pic' && l.pic_id === u.id);
 const getLead = (req, res) => {
   const l = L.rawLead(req.params.no);
   if (!l || (req.user.peran === 'pic' && l.pic_id !== req.user.id)) { res.status(404).json({ error: 'Prospek tidak ditemukan.' }); return null; }
@@ -145,18 +145,18 @@ const getLead = (req, res) => {
 };
 app.get('/api/state', auth(), (req, res) => {
   const u = req.user, cfg = L.getCfg();
-  const users = u.peran === 'admin' ? db.prepare('select id,nama,email,peran,aktif from users order by id').all()
+  const users = u.peran === 'manajer' ? db.prepare('select id,nama,email,peran,aktif from users order by id').all()
     : db.prepare("select id,nama,peran,1 aktif from users where peran='pic' and aktif=1").all();
   const logs = u.peran === 'pic' ? [] : db.prepare('select waktu t,pengguna u,aksi a,rincian d,tiket no from audit_log order by id desc limit 200').all();
   res.json({ me: u, leads: L.leadsFor(u), logs, cfg, users });
 });
-app.post('/api/leads', auth('admin', 'pic'), (req, res) => {
+app.post('/api/leads', auth('manajer', 'pic'), (req, res) => {
   const v = clean(req.body, true);
   if (v.error) return res.status(400).json({ error: v.error });
   const r = L.createInquiry(v.d, null, req.user.nama, { picId: req.user.peran === 'pic' ? req.user.id : null });
   res.json({ no: r.no });
 });
-app.post('/api/leads/:no/stage', auth('admin', 'pic'), (req, res) => {
+app.post('/api/leads/:no/stage', auth('manajer', 'pic'), (req, res) => {
   const l = getLead(req, res); if (!l) return;
   const to = Number(req.body.to);
   if (!canEdit(req.user, l)) return res.status(403).json({ error: 'Anda tidak berwenang mengubah prospek ini.' });
@@ -171,7 +171,7 @@ app.post('/api/leads/:no/stage', auth('admin', 'pic'), (req, res) => {
   });
   res.json({ ok: true });
 });
-app.post('/api/leads/:no/pic', auth('admin'), (req, res) => {
+app.post('/api/leads/:no/pic', auth('manajer'), (req, res) => {
   const l = getLead(req, res); if (!l) return;
   const id = req.body.pic_id ? Number(req.body.pic_id) : null;
   if (id && !db.prepare("select 1 from users where id=? and peran='pic' and aktif=1").get(id)) return res.status(400).json({ error: 'PIC tidak valid.' });
@@ -181,7 +181,7 @@ app.post('/api/leads/:no/pic', auth('admin'), (req, res) => {
   db.prepare('insert into activities(lead_id,user_id,oleh,jenis,catatan,dibuat_pada) values(?,?,?,?,?,?)').run(l.lid, req.user.id, req.user.nama, 'Catatan', 'PIC ditetapkan: ' + nm, Date.now());
   L.audit(req.user.nama, 'PIC ditetapkan', nm, req.params.no); res.json({ ok: true });
 });
-app.post('/api/leads/:no/activities', auth('admin', 'pic'), (req, res) => {
+app.post('/api/leads/:no/activities', auth('manajer', 'pic'), (req, res) => {
   const l = getLead(req, res); if (!l) return;
   if (!canEdit(req.user, l)) return res.status(403).json({ error: 'Anda tidak berwenang mengubah prospek ini.' });
   const jenis = str(req.body.jenis, 30), cat = str(req.body.catatan, 1000), rem = req.body.pengingat ? Number(req.body.pengingat) : null;
@@ -191,13 +191,13 @@ app.post('/api/leads/:no/activities', auth('admin', 'pic'), (req, res) => {
   db.prepare('update leads set respons_pertama=coalesce(respons_pertama,?) where id=?').run(now, l.lid);
   L.audit(req.user.nama, 'Aktivitas dicatat', cat.slice(0, 60), req.params.no); res.json({ ok: true });
 });
-app.post('/api/leads/:no/activities/:aid/done', auth('admin', 'pic'), (req, res) => {
+app.post('/api/leads/:no/activities/:aid/done', auth('manajer', 'pic'), (req, res) => {
   const l = getLead(req, res); if (!l) return;
   if (!canEdit(req.user, l)) return res.status(403).json({ error: 'Tidak berwenang.' });
   db.prepare('update activities set selesai=1 where id=? and lead_id=?').run(Number(req.params.aid), l.lid);
   L.audit(req.user.nama, 'Tugas selesai', '', req.params.no); res.json({ ok: true });
 });
-app.post('/api/leads/:no/email', auth('admin', 'pic'), async (req, res) => {
+app.post('/api/leads/:no/email', auth('manajer', 'pic'), async (req, res) => {
   const l = getLead(req, res); if (!l) return;
   if (!canEdit(req.user, l)) return res.status(403).json({ error: 'Tidak berwenang.' });
   const subjek = str(req.body.subjek, 150), isi = str(req.body.isi, 5000);
@@ -221,7 +221,113 @@ app.get('/api/export.csv', auth(), (req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="prospek-ibb.csv"');
   res.send('\ufeff' + rows.map((r) => r.map(q).join(',')).join('\r\n'));
 });
-app.put('/api/config', auth('admin'), (req, res) => {
+let IMP_ROWS=[];
+function dlTemplate(){
+  const hdr=['Nama','Email','Instansi','Jenis','Kategori','Target','Anggaran','Keterangan','Sumber'];
+  const ex=['Budi Santoso','budi@contoh.co.id','PT Contoh Nusantara','Swasta','Pengembangan Perangkat Lunak','Dalam 1 bulan','Rp100 juta sampai Rp500 juta','Kebutuhan pengembangan sistem portal internal perusahaan beserta integrasi API.','Email'];
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const blob=new Blob(['\ufeff'+[hdr,ex].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:'template-impor-prospek.csv'});a.click();
+}
+function parseCSV(txt){
+  const lines=[],sep=(txt.split(/\r?\n/)[0]||'').includes(';')?';':',';
+  let cur='',row=[],q=false;
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i],n=txt[i+1];
+    if(c==='"'&&q&&n==='"'){cur+='"';i++}
+    else if(c==='"'){q=!q}
+    else if(c===sep&&!q){row.push(cur.trim());cur=''}
+    else if((c==='\n'||(c==='\r'&&n==='\n'))&&!q){if(c==='\r')i++;row.push(cur.trim());if(row.some(Boolean))lines.push(row);row=[];cur=''}
+    else cur+=c;
+  }
+  if(cur||row.length){row.push(cur.trim());if(row.some(Boolean))lines.push(row)}
+  return lines;
+}
+function importModal(){
+  if(U.u.role==='admin'){toast('Administrator (Owner) hanya memiliki akses pantau.');return}
+  IMP_ROWS=[];
+  modal(`<h3>Impor prospek dari CSV</h3>
+  <p style="color:var(--mu)">Unggah berkas <b>.csv</b> sesuai format template. Sistem akan memeriksa validitas kolom sebelum data disimpan.</p>
+  <div style="margin:.6rem 0"><button type="button" class="k-b s sm" onclick="dlTemplate()">${ic('dl')}Unduh template CSV</button></div>
+  <label class="k-lab">Pilih berkas CSV *</label>
+  <input id="impf" type="file" accept=".csv,text/csv" class="k-in w" onchange="checkImportFile(this.files[0])">
+  <div id="impst" style="margin-top:.8rem;padding:.7rem;border-radius:8px;display:none;font-size:.82rem"></div>
+  <div class="k-mf"><button class="k-b s" onclick="mc()">Batal</button><button id="impbtn" class="k-b" disabled onclick="runImport()">Impor ke CRM</button></div>`);
+}
+function checkImportFile(f){
+  const st=document.getElementById('impst'),btn=document.getElementById('impbtn');
+  IMP_ROWS=[];btn.disabled=true;st.style.display='block';
+  const fail=(msg,det=[])=>{st.style.background='#fdf0ef';st.style.border='1px solid #e6b0aa';st.style.color='#922b21';st.innerHTML=`<b>Format tidak sesuai:</b> ${esc(msg)}${det.length?`<ul style="margin:.4rem 0 0 1.1rem">${det.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}`;toast('Format CSV belum sesuai.')};
+  if(!f)return fail('Berkas belum dipilih.');
+  if(!f.name.toLowerCase().endsWith('.csv'))return fail('Ekstensi berkas harus .csv');
+  if(f.size>1024*1024)return fail('Ukuran berkas maksimal 1 MB.');
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const txt=String(rd.result||'').replace(/^\ufeff/,'');
+    const rows=parseCSV(txt);
+    if(rows.length<2)return fail('Berkas CSV kosong atau hanya berisi header.');
+    const reqHdr=['nama','email','instansi','jenis','kategori','target','anggaran','keterangan','sumber'];
+    const hdr=rows[0].map(h=>h.toLowerCase().trim());
+    const miss=reqHdr.filter(k=>!hdr.includes(k));
+    if(miss.length)return fail('Kolom header wajib tidak lengkap: '+miss.join(', '));
+    const idx=Object.fromEntries(reqHdr.map(k=>[k,hdr.indexOf(k)]));
+    const validJenis=['BUMN','Swasta','BUMD'];
+    const validKat=['Pengembangan Perangkat Lunak','Pengadaan Hardware & Software','IT Infrastructure','Solusi IoT','IT Professional Staffing','Networking & Security','Kartu dan Chip Uang Elektronik','Produk Prabayar','Lainnya'];
+    const validTgt=Object.keys(CFG.tgt||{});
+    const validAng=['',...Object.keys(CFG.ang||{}).filter(Boolean)];
+    const validSrc=['Formulir web','Email','WhatsApp','Telepon','Referral','Lainnya'];
+    const errs=[],parsed=[];
+    rows.slice(1).forEach((r,i)=>{
+      const ln=i+2,d={nama:r[idx.nama]||'',email:(r[idx.email]||'').toLowerCase(),instansi:r[idx.instansi]||'',jenis:r[idx.jenis]||'',kategori:r[idx.kategori]||'',target:r[idx.target]||'',anggaran:r[idx.anggaran]||'',keterangan:r[idx.keterangan]||'',sumber:r[idx.sumber]||'Email'};
+      if(!d.nama||!d.instansi||!d.keterangan)errs.push(`Baris ${ln}: Nama, Instansi, dan Keterangan wajib diisi.`);
+      else if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email))errs.push(`Baris ${ln}: Format email "${d.email}" tidak valid.`);
+      else if(!validJenis.includes(d.jenis))errs.push(`Baris ${ln}: Jenis "${d.jenis}" harus BUMN, Swasta, atau BUMD.`);
+      else if(!validKat.includes(d.kategori))errs.push(`Baris ${ln}: Kategori "${d.kategori}" tidak terdaftar.`);
+      else if(!validTgt.includes(d.target))errs.push(`Baris ${ln}: Target "${d.target}" tidak sesuai pilihan.`);
+      else if(!validAng.includes(d.anggaran))errs.push(`Baris ${ln}: Anggaran "${d.anggaran}" tidak sesuai pilihan.`);
+      else if(!validSrc.includes(d.sumber))errs.push(`Baris ${ln}: Sumber "${d.sumber}" tidak sesuai pilihan.`);
+      else parsed.push(d);
+    });
+    if(errs.length)return fail(`Ditemukan ${errs.length} kesalahan format.`,errs.slice(0,6));
+    IMP_ROWS=parsed;btn.disabled=false;
+    st.style.background='#eafaf1';st.style.border='1px solid #a9dfbf';st.style.color='#1e8449';
+    st.innerHTML=`<b>Format sesuai!</b> Ditemukan <b>${parsed.length} prospek</b> valid dan siap ditambahkan (skor prioritas & SLA akan dihitung otomatis).`;
+    toast('Format CSV sesuai ('+parsed.length+' baris siap diimpor)');
+  };
+  rd.readAsText(f,'UTF-8');
+}
+function runImport(){
+  if(!IMP_ROWS.length)return;
+  run(async()=>{const r=await api('/leads/import',{method:'POST',body:{rows:IMP_ROWS}});mc();toast(r.count+' prospek berhasil diimpor')});
+}
+app.post('/api/leads/import', auth('manajer', 'pic'), (req, res) => {
+  try {
+    const rows = req.body.rows;
+    if (!Array.isArray(rows) || !rows.length || rows.length > 200) {
+      return res.status(400).json({ error: 'Data impor harus berisi 1 sampai 200 baris.' });
+    }
+    const validRows = [];
+    const errors = [];
+    rows.forEach((r, idx) => {
+      const v = clean(r, true);
+      if (v.error) errors.push(`Baris ${idx + 2}: ${v.error}`);
+      else validRows.push(v.d);
+    });
+    if (errors.length) {
+      return res.status(400).json({ error: `Format tidak sesuai (${errors.length} baris bermasalah).`, details: errors.slice(0, 10) });
+    }
+    const picId = req.user.peran === 'pic' ? req.user.id : null;
+    for (const d of validRows) {
+      L.createInquiry(d, null, req.user.nama, { picId });
+    }
+    L.audit(req.user.nama, 'Impor CSV', `${validRows.length} prospek berhasil diimpor`);
+    res.json({ ok: true, count: validRows.length });
+  } catch (e) {
+    console.error('Import CSV error:', e);
+    res.status(500).json({ error: e.message || 'Gagal mengimpor data CSV.' });
+  }
+});
+app.put('/api/config', auth('manajer'), (req, res) => {
   const c = req.body.cfg, cur = L.getCfg(), num = (x) => Number.isFinite(+x) && +x >= 0 && +x <= 1000;
   if (!c || !['tgt', 'ang', 'sla'].every((k) => c[k] && Object.keys(cur[k]).every((kk) => num(c[k][kk]))) || !['ketStrongMin', 'ketMin', 'ketShortMin', 'ketPts', 'ketStrongPts', 'ketShortPts', 'katHigh', 'katLow', 'katOther', 'hi', 'mid'].every((k) => num(c[k]))) return res.status(400).json({ error: 'Nilai pengaturan tidak valid.' });
   const next = { ...cur }; for (const k of ['ketStrongMin', 'ketMin', 'ketShortMin', 'ketPts', 'ketStrongPts', 'ketShortPts', 'katHigh', 'katLow', 'katOther', 'hi', 'mid']) next[k] = +c[k];
@@ -235,7 +341,7 @@ app.put('/api/config', auth('admin'), (req, res) => {
   });
   L.audit(req.user.nama, 'Pengaturan diubah', req.body.recalc ? 'Skor dihitung ulang' : 'Disimpan'); res.json({ ok: true });
 });
-app.post('/api/users', auth('admin'), (req, res) => {
+app.post('/api/users', auth('manajer'), (req, res) => {
   const nama = str(req.body.nama, 80), email = str(req.body.email, 120).toLowerCase(), peran = str(req.body.peran, 10), pw = String(req.body.password || '');
   if (!nama || !emailOk(email) || !['admin', 'pic', 'manajer'].includes(peran)) return res.status(400).json({ error: 'Data pengguna tidak valid.' });
   if (pw.length < 10) return res.status(400).json({ error: 'Password minimal 10 karakter.' });
@@ -243,7 +349,7 @@ app.post('/api/users', auth('admin'), (req, res) => {
   db.prepare('insert into users(nama,email,password_hash,peran) values(?,?,?,?)').run(nama, email, bcrypt.hashSync(pw, 10), peran);
   L.audit(req.user.nama, 'Pengguna ditambahkan', `${email} (${peran})`); res.json({ ok: true });
 });
-app.post('/api/users/:id/toggle', auth('admin'), (req, res) => {
+app.post('/api/users/:id/toggle', auth('manajer'), (req, res) => {
   const id = Number(req.params.id);
   if (id === req.user.id) return res.status(400).json({ error: 'Anda tidak dapat menonaktifkan akun sendiri.' });
   db.prepare('update users set aktif=1-aktif where id=?').run(id);
