@@ -1,34 +1,53 @@
-'use strict';
-const { DatabaseSync } = require('node:sqlite');
+﻿'use strict';
+try { process.loadEnvFile(require('path').join(__dirname, '.env')); } catch {}
+const { Pool, types } = require('pg');
 const nodemailer = require('nodemailer');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+types.setTypeParser(20, (v) => (v === null ? null : Number(v))); // int8 -> number (epoch ms, count)
+
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 fs.mkdirSync(path.join(DATA, 'uploads'), { recursive: true });
-const db = new DatabaseSync(path.join(DATA, 'ibb.db'));
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-// transaksi sederhana (node:sqlite tidak punya db.transaction)
-function tx(fn) {
-  db.exec('BEGIN IMMEDIATE');
-  try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+
+const q = (text, params) => pool.query(text, params);
+
+async function tx(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const res = await fn(client);
+    await client.query('COMMIT');
+    return res;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
-db.exec(`
-create table if not exists users(id integer primary key, nama text not null, email text unique not null, password_hash text not null, peran text not null check(peran in ('admin','pic','manajer')), aktif integer not null default 1);
-create table if not exists clients(id integer primary key, nama_instansi text unique not null, jenis_instansi text not null);
-create table if not exists inquiries(id integer primary key, nomor_tiket text unique not null, client_id integer not null references clients(id), kategori text not null, nama_kontak text not null, email text not null, target_mulai text not null, rentang_anggaran text not null default '', keterangan text not null, jadwal text not null default '', persetujuan integer not null, sumber text not null default 'Formulir web', kode_hash text not null, dibuat_pada integer not null);
-create table if not exists attachments(id integer primary key, inquiry_id integer not null references inquiries(id), nama_berkas text not null, nama_simpan text not null, tipe text not null, ukuran_kb integer not null);
-create table if not exists leads(id integer primary key, inquiry_id integer unique not null references inquiries(id), pic_id integer references users(id), skor integer not null, prioritas text not null, tahapan integer not null default 0, batas_sla integer not null, respons_pertama integer, rincian_skor text not null);
-create table if not exists activities(id integer primary key, lead_id integer not null references leads(id), user_id integer references users(id), oleh text not null, jenis text not null, catatan text not null, pengingat integer, selesai integer not null default 0, dibuat_pada integer not null);
-create table if not exists stage_history(id integer primary key, lead_id integer not null references leads(id), dari text not null, ke text not null, oleh text not null, waktu integer not null);
+async function initDb() {
+  await q(`
+create table if not exists users(id bigint generated always as identity primary key, nama text not null, email text unique not null, password_hash text not null, peran text not null check(peran in ('admin','pic','manajer')), aktif integer not null default 1);
+create table if not exists clients(id bigint generated always as identity primary key, nama_instansi text unique not null, jenis_instansi text not null);
+create table if not exists inquiries(id bigint generated always as identity primary key, nomor_tiket text unique not null, client_id bigint not null references clients(id), kategori text not null, nama_kontak text not null, email text not null, target_mulai text not null, rentang_anggaran text not null default '', keterangan text not null, jadwal text not null default '', persetujuan integer not null, sumber text not null default 'Formulir web', kode_hash text not null, dibuat_pada bigint not null);
+create table if not exists attachments(id bigint generated always as identity primary key, inquiry_id bigint not null references inquiries(id), nama_berkas text not null, nama_simpan text not null, tipe text not null, ukuran_kb integer not null);
+create table if not exists leads(id bigint generated always as identity primary key, inquiry_id bigint unique not null references inquiries(id), pic_id bigint references users(id), skor integer not null, prioritas text not null, tahapan integer not null default 0, batas_sla bigint not null, respons_pertama bigint, rincian_skor text not null);
+create table if not exists activities(id bigint generated always as identity primary key, lead_id bigint not null references leads(id), user_id bigint references users(id), oleh text not null, jenis text not null, catatan text not null, pengingat bigint, selesai integer not null default 0, dibuat_pada bigint not null);
+create table if not exists stage_history(id bigint generated always as identity primary key, lead_id bigint not null references leads(id), dari text not null, ke text not null, oleh text not null, waktu bigint not null);
 create table if not exists settings(key text primary key, value text not null);
-create table if not exists audit_log(id integer primary key, waktu integer not null, pengguna text not null, aksi text not null, rincian text not null default '', tiket text not null default '');
-create table if not exists sessions(id text primary key, user_id integer not null references users(id), expires integer not null);
-create table if not exists outbox(id integer primary key, waktu integer not null, kepada text not null, subjek text not null, isi text not null, status text not null, tiket text not null default '');
+create table if not exists audit_log(id bigint generated always as identity primary key, waktu bigint not null, pengguna text not null, aksi text not null, rincian text not null default '', tiket text not null default '');
+create table if not exists sessions(id text primary key, user_id bigint not null references users(id), expires bigint not null);
+create table if not exists outbox(id bigint generated always as identity primary key, waktu bigint not null, kepada text not null, subjek text not null, isi text not null, status text not null, tiket text not null default '');
 create index if not exists idx_leads_stage on leads(tahapan);
 `);
+}
 
 const ST = ['Baru', 'Dikualifikasi', 'Konsultasi', 'Penawaran', 'Selesai'];
 const LISTS = {
@@ -48,12 +67,12 @@ const CFG0 = {
   katHigh: 20, katLow: 10, katOther: 10, hi: 70, mid: 40,
   sla: { Tinggi: 2, Sedang: 8, Rendah: 16 },
 };
-function getCfg() {
-  const r = db.prepare("select value from settings where key='cfg'").get();
+async function getCfg() {
+  const r = (await q("select value from settings where key='cfg'")).rows[0];
   return r ? { ...CFG0, ...JSON.parse(r.value) } : CFG0;
 }
-function setCfg(c) {
-  db.prepare("insert into settings(key,value) values('cfg',?) on conflict(key) do update set value=excluded.value").run(JSON.stringify(c));
+async function setCfg(c) {
+  await q("insert into settings(key,value) values('cfg',$1) on conflict(key) do update set value=excluded.value", [JSON.stringify(c)]);
 }
 
 // ---------- skor dan SLA (jam kerja Senin-Jumat 09.00-17.00, zona waktu server) ----------
@@ -89,59 +108,63 @@ function scoreOf(x, cfg) {
 }
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
-function audit(pengguna, aksi, rincian = '', tiket = '') {
-  db.prepare('insert into audit_log(waktu,pengguna,aksi,rincian,tiket) values(?,?,?,?,?)').run(Date.now(), pengguna, aksi, String(rincian).slice(0, 300), tiket);
+async function audit(pengguna, aksi, rincian = '', tiket = '') {
+  await q('insert into audit_log(waktu,pengguna,aksi,rincian,tiket) values($1,$2,$3,$4,$5)', [Date.now(), pengguna, aksi, String(rincian).slice(0, 300), tiket]);
 }
-function ticketNo(d) {
+async function ticketNo(d, dbq = q) {
   const p = 'IBB-' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + '-';
-  const r = db.prepare('select max(cast(substr(nomor_tiket,-4) as integer)) m from inquiries where nomor_tiket like ?').get(p + '%');
+  const r = (await dbq("select max(cast(right(nomor_tiket,4) as integer)) m from inquiries where nomor_tiket like $1", [p + '%'])).rows[0];
   return p + String((r.m || 0) + 1).padStart(4, '0');
 }
 
 // ---------- membuat inquiry + prospek ----------
-function createInquiry(d, file, actor, opt = {}) {
-  const cfg = getCfg(), at = opt.at || Date.now();
-  return tx(() => {
-    let c = db.prepare('select id from clients where nama_instansi=?').get(d.instansi);
-    if (!c) c = { id: db.prepare('insert into clients(nama_instansi,jenis_instansi) values(?,?)').run(d.instansi, d.jenis).lastInsertRowid };
-    const no = ticketNo(new Date(at));
+async function createInquiry(d, file, actor, opt = {}) {
+  const cfg = await getCfg(), at = opt.at || Date.now();
+  return tx(async (c) => {
+    const cq = (t, p) => c.query(t, p);
+    let cl = (await cq('select id from clients where nama_instansi=$1', [d.instansi])).rows[0];
+    if (!cl) cl = (await cq('insert into clients(nama_instansi,jenis_instansi) values($1,$2) returning id', [d.instansi, d.jenis])).rows[0];
+    const no = await ticketNo(new Date(at), cq);
     const kode = crypto.randomBytes(5).toString('hex').toUpperCase();
-    const i = db.prepare('insert into inquiries(nomor_tiket,client_id,kategori,nama_kontak,email,target_mulai,rentang_anggaran,keterangan,jadwal,persetujuan,sumber,kode_hash,dibuat_pada) values(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(no, c.id, d.kat, d.nama, d.email, d.tgt, d.ang || '', d.ket, d.jadwal || '', 1, d.sumber || 'Formulir web', sha(kode), at);
+    const i = (await cq('insert into inquiries(nomor_tiket,client_id,kategori,nama_kontak,email,target_mulai,rentang_anggaran,keterangan,jadwal,persetujuan,sumber,kode_hash,dibuat_pada) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning id',
+      [no, cl.id, d.kat, d.nama, d.email, d.tgt, d.ang || '', d.ket, d.jadwal || '', 1, d.sumber || 'Formulir web', sha(kode), at])).rows[0];
     const sc = scoreOf(d, cfg);
-    const l = db.prepare('insert into leads(inquiry_id,pic_id,skor,prioritas,tahapan,batas_sla,rincian_skor) values(?,?,?,?,0,?,?)')
-      .run(i.lastInsertRowid, opt.picId || null, sc.skor, sc.prio, addWH(at, cfg.sla[sc.prio]), JSON.stringify(sc.parts));
-    db.prepare('insert into stage_history(lead_id,dari,ke,oleh,waktu) values(?,?,?,?,?)').run(l.lastInsertRowid, '-', 'Baru', 'Sistem', at);
-    if (file) db.prepare('insert into attachments(inquiry_id,nama_berkas,nama_simpan,tipe,ukuran_kb) values(?,?,?,?,?)').run(i.lastInsertRowid, file.nama, file.simpan, file.tipe, Math.ceil(file.ukuran / 1024));
-    audit(actor, 'Inquiry masuk', `${d.instansi} (${d.sumber || 'Formulir web'})`, no);
-    return { no, kode, leadId: l.lastInsertRowid, skor: sc.skor, prio: sc.prio };
+    const l = (await cq('insert into leads(inquiry_id,pic_id,skor,prioritas,tahapan,batas_sla,rincian_skor) values($1,$2,$3,$4,0,$5,$6) returning id',
+      [i.id, opt.picId || null, sc.skor, sc.prio, addWH(at, cfg.sla[sc.prio]), JSON.stringify(sc.parts)])).rows[0];
+    await cq('insert into stage_history(lead_id,dari,ke,oleh,waktu) values($1,$2,$3,$4,$5)', [l.id, '-', 'Baru', 'Sistem', at]);
+    if (file) await cq('insert into attachments(inquiry_id,nama_berkas,nama_simpan,tipe,ukuran_kb) values($1,$2,$3,$4,$5)', [i.id, file.nama, file.simpan, file.tipe, Math.ceil(file.ukuran / 1024)]);
+    await cq('insert into audit_log(waktu,pengguna,aksi,rincian,tiket) values($1,$2,$3,$4,$5)', [Date.now(), actor, 'Inquiry masuk', `${d.instansi} (${d.sumber || 'Formulir web'})`, no]);
+    return { no, kode, leadId: l.id, skor: sc.skor, prio: sc.prio };
   });
 }
 
 // ---------- tampilan prospek ----------
 const LEAD_SQL = `select i.nomor_tiket no, i.nama_kontak nama, i.email, c.nama_instansi instansi, c.jenis_instansi jenis, i.kategori kat, i.target_mulai tgt, i.rentang_anggaran ang, i.keterangan ket, i.jadwal, i.sumber src, i.dibuat_pada created,
- l.id lid, l.pic_id picId, u.nama pic, l.skor, l.prioritas prio, l.tahapan stage, l.batas_sla due, l.respons_pertama first, l.rincian_skor parts, i.id iid
+ l.id lid, l.pic_id "picId", u.nama pic, l.skor, l.prioritas prio, l.tahapan stage, l.batas_sla due, l.respons_pertama first, l.rincian_skor parts, i.id iid
  from leads l join inquiries i on i.id=l.inquiry_id join clients c on c.id=i.client_id left join users u on u.id=l.pic_id`;
-function enrich(rows) {
-  return rows.map((r) => {
-    const acts = db.prepare('select id, dibuat_pada t, jenis, catatan cat, oleh by, pengingat rem, selesai done from activities where lead_id=? order by id').all(r.lid)
+async function enrich(rows) {
+  const out = [];
+  for (const r of rows) {
+    const acts = (await q('select id, dibuat_pada t, jenis, catatan cat, oleh "by", pengingat rem, selesai done from activities where lead_id=$1 order by id', [r.lid])).rows
       .map((a) => ({ ...a, done: !!a.done, rem: a.rem || 0 }));
-    const hist = db.prepare('select waktu t, dari, ke, oleh by from stage_history where lead_id=? order by id').all(r.lid);
-    const f = db.prepare('select id, nama_berkas from attachments where inquiry_id=? order by id limit 1').get(r.iid);
+    const hist = (await q('select waktu t, dari, ke, oleh "by" from stage_history where lead_id=$1 order by id', [r.lid])).rows;
+    const f = (await q('select id, nama_berkas from attachments where inquiry_id=$1 order by id limit 1', [r.iid])).rows[0];
     const { lid, iid, ...rest } = r;
-    return { ...rest, parts: JSON.parse(r.parts), acts, hist, file: f ? f.nama_berkas : '' };
-  });
+    out.push({ ...rest, parts: JSON.parse(r.parts), acts, hist, file: f ? f.nama_berkas : '' });
+  }
+  return out;
 }
-function leadsFor(user) {
-  const rows = user.peran === 'pic' ? db.prepare(LEAD_SQL + ' where l.pic_id=? order by i.dibuat_pada desc').all(user.id)
-    : db.prepare(LEAD_SQL + ' order by i.dibuat_pada desc').all();
+async function leadsFor(user) {
+  const rows = user.peran === 'pic'
+    ? (await q(LEAD_SQL + ' where l.pic_id=$1 order by i.dibuat_pada desc', [user.id])).rows
+    : (await q(LEAD_SQL + ' order by i.dibuat_pada desc')).rows;
   return enrich(rows);
 }
-function leadByNo(no) {
-  const r = db.prepare(LEAD_SQL + ' where i.nomor_tiket=?').get(no);
-  return r ? enrich([r])[0] : null;
+async function leadByNo(no) {
+  const r = (await q(LEAD_SQL + ' where i.nomor_tiket=$1', [no])).rows[0];
+  return r ? (await enrich([r]))[0] : null;
 }
-const rawLead = (no) => db.prepare('select l.id lid, l.pic_id, l.tahapan, l.respons_pertama, i.id iid, i.email, i.nama_kontak from leads l join inquiries i on i.id=l.inquiry_id where i.nomor_tiket=?').get(no);
+const rawLead = async (no) => (await q('select l.id lid, l.pic_id, l.tahapan, l.respons_pertama, i.id iid, i.email, i.nama_kontak from leads l join inquiries i on i.id=l.inquiry_id where i.nomor_tiket=$1', [no])).rows[0] || null;
 
 // ---------- email (SMTP bila diatur; selain itu dicatat di outbox) ----------
 const transporter = process.env.SMTP_HOST ? nodemailer.createTransport({
@@ -154,8 +177,11 @@ async function sendMail(to, subject, text, tiket = '') {
     try { await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text }); status = 'terkirim'; }
     catch (e) { status = 'gagal: ' + String(e.message).slice(0, 120); }
   }
-  db.prepare('insert into outbox(waktu,kepada,subjek,isi,status,tiket) values(?,?,?,?,?,?)').run(Date.now(), to, subject, text, status, tiket);
+  await q('insert into outbox(waktu,kepada,subjek,isi,status,tiket) values($1,$2,$3,$4,$5,$6)', [Date.now(), to, subject, text, status, tiket]);
   return status;
 }
 
-module.exports = { db, tx, DATA, ST, LISTS, CFG0, getCfg, setCfg, addWH, scoreOf, sha, audit, createInquiry, leadsFor, leadByNo, rawLead, sendMail, transporter };
+async function closeDb() { await pool.end(); }
+
+module.exports = { pool, q, tx, initDb, closeDb, DATA, ST, LISTS, CFG0, getCfg, setCfg, addWH, scoreOf, sha, audit, createInquiry, leadsFor, leadByNo, rawLead, sendMail, transporter };
+

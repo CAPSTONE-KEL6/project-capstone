@@ -1,10 +1,19 @@
-'use strict';
-// Uji otomatis: jalankan dengan  npm test   (memakai basis data sementara)
-const os = require('os'), path = require('path'), fs = require('fs'), assert = require('assert');
-process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ibb-test-'));
+﻿'use strict';
+// Uji otomatis: jalankan dengan  npm test
+// Memakai PostgreSQL. Set DATABASE_URL_TEST (disarankan) atau DATABASE_URL di backend/.env.
+// PERINGATAN: tes akan mengosongkan tabel aplikasi pada database yang dipakai.
+const path = require('path'), fs = require('fs'), assert = require('assert');
+try { process.loadEnvFile(path.join(__dirname, '..', '.env')); } catch {}
+process.env.DATABASE_URL = process.env.DATABASE_URL_TEST || process.env.DATABASE_URL;
+if (!process.env.DATABASE_URL) { console.error('Set DATABASE_URL atau DATABASE_URL_TEST di backend/.env'); process.exit(1); }
+process.env.DATA_DIR = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ibb-test-'));
 process.env.ADMIN_EMAIL = 'admin@uji.local'; process.env.ADMIN_PASSWORD = 'password-admin-uji';
-const app = require('../server'), bcrypt = require('bcryptjs'), { db } = require('../lib');
-const srv = app.listen(0); const base = 'http://127.0.0.1:' + srv.address().port;
+process.env.NODE_ENV = 'test';
+
+const { app, start, close } = require('../server');
+const { q } = require('../lib');
+
+let srv, base;
 let n = 0; const ok = (m) => console.log('  ✓ ' + m, ++n && '');
 const H = { 'X-Requested-With': 'fetch' };
 async function call(method, url, body, cookie, extra) {
@@ -15,8 +24,23 @@ async function call(method, url, body, cookie, extra) {
 }
 const form = (o, file) => { const f = new FormData(); Object.entries(o).forEach(([k, v]) => f.append(k, v)); if (file) f.append('lampiran', new Blob([file.data]), file.name); return f; };
 const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', jenis: 'BUMN', kategori: 'Kartu dan Chip Uang Elektronik', target: 'Dalam 1 bulan', anggaran: 'Di atas Rp500 juta', keterangan: 'Pengadaan kartu dalam jumlah besar untuk seluruh cabang dengan target mulai bulan depan. '.repeat(2) + 'Mohon penawaran.', jadwal: '', persetujuan: 'true', website: '' };
+
+async function resetDb() {
+  await q(`drop table if exists outbox, sessions, audit_log, settings, stage_history, activities, leads, attachments, inquiries, clients, users cascade`);
+}
+
 (async () => {
   try {
+    await resetDb();
+    await require('../lib').initDb();
+    // bootstrap admin like server does
+    const r = (await q('select 1 from users limit 1')).rows[0];
+    if (!r) {
+      const bcrypt = require('bcryptjs');
+      await q('insert into users(nama,email,password_hash,peran) values($1,$2,$3,$4)', ['Administrator', process.env.ADMIN_EMAIL, bcrypt.hashSync(process.env.ADMIN_PASSWORD, 10), 'admin']);
+    }
+    srv = app.listen(0); base = 'http://127.0.0.1:' + srv.address().port;
+
     console.log('Keamanan dasar');
     assert.equal((await call('GET', '/api/state')).s, 401); ok('state tanpa login ditolak (401)');
     assert.equal((await fetch(base + '/api/inquiries', { method: 'POST' })).status, 400); ok('permintaan tulis tanpa header CSRF ditolak');
@@ -31,11 +55,11 @@ const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', 
     const big = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(5.5 * 1024 * 1024)]);
     assert.equal((await call('POST', '/api/inquiries', form(good, { name: 'besar.pdf', data: big }))).s, 400); ok('dokumen > 5 MB ditolak');
     const hp = await call('POST', '/api/inquiries', form({ ...good, website: 'bot' })); assert.equal(hp.s, 200);
-    assert.equal(db.prepare('select count(*) c from inquiries').get().c, 0); ok('honeypot tidak membuat data');
+    assert.equal(Number((await q('select count(*) c from inquiries')).rows[0].c), 0); ok('honeypot tidak membuat data');
     const r1 = await call('POST', '/api/inquiries', form(good, { name: 'KAK proyek.pdf', data: '%PDF-1.4 uji' })); assert.equal(r1.s, 200);
     assert.match(r1.j.no, /^IBB-\d{4}-0001$/); assert.equal(r1.j.kode.length, 10); ok('inquiry valid tersimpan: ' + r1.j.no);
     assert.equal(fs.readdirSync(path.join(process.env.DATA_DIR, 'uploads')).length, 1); ok('dokumen tersimpan di luar folder publik');
-    assert.equal(db.prepare('select count(*) c from outbox where tiket=?').get(r1.j.no).c, 1); ok('email konfirmasi dicatat ke outbox');
+    assert.equal(Number((await q('select count(*) c from outbox where tiket=$1', [r1.j.no])).rows[0].c), 1); ok('email konfirmasi dicatat ke outbox');
 
     console.log('Status tiket');
     assert.equal((await call('GET', `/api/status?no=${r1.j.no}&kode=SALAHSALAH`)).s, 404); ok('kode akses salah ditolak');
@@ -70,7 +94,7 @@ const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', 
     S = (await call('GET', '/api/state', null, A)).j; assert.ok(S.logs.some((l) => l.a === 'Tahapan diubah')); ok('log audit mencatat perubahan');
     const cfg = S.cfg; cfg.tgt['Dalam 1 bulan'] = 10;
     assert.equal((await call('PUT', '/api/config', { cfg, recalc: true }, A)).s, 200);
-    assert.equal((await call('GET', '/api/state', null, A)).j.leads[0].skor, 70); ok('ubah bobot + hitung ulang: skor 90 → 70');
+    assert.equal((await call('GET', '/api/state', null, A)).j.leads[0].skor, 70); ok('ubah bobot + hitung ulang: skor 90 -> 70');
     cfg.tgt['Dalam 1 bulan'] = -5; assert.equal((await call('PUT', '/api/config', { cfg }, A)).s, 400); ok('pengaturan tidak valid ditolak');
 
     console.log('Hak akses per peran');
@@ -92,6 +116,6 @@ const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', 
     for (let i = 0; i < 5; i++) await call('POST', '/api/login', { email: 'dimas@uji.local', password: 'salah' });
     assert.equal((await call('POST', '/api/login', { email: 'dimas@uji.local', password: 'password-dimas-uji' })).s, 429); ok('login dikunci setelah 5 kegagalan');
     const lo = await call('POST', '/api/logout', {}, A); assert.equal(lo.s, 200); assert.equal((await call('GET', '/api/me', null, A)).s, 401); ok('logout mengakhiri sesi');
-    console.log(`\nSEMUA ${n} PENGUJIAN LULUS`); srv.close(); process.exit(0);
-  } catch (e) { console.error('\nGAGAL:', e.message, '\n', e.stack.split('\n').slice(1, 4).join('\n')); srv.close(); process.exit(1); }
+    console.log(`\nSEMUA ${n} PENGUJIAN LULUS`); srv.close(); await close(); process.exit(0);
+  } catch (e) { console.error('\nGAGAL:', e.message, '\n', e.stack.split('\n').slice(1, 4).join('\n')); try { srv && srv.close(); await close(); } catch {} process.exit(1); }
 })();
