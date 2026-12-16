@@ -29,13 +29,13 @@ Format waktu: **epoch milidetik** (number).
 | Nama | Nilai |
 |---|---|
 | Jenis instansi | `BUMN`, `Swasta`, `BUMD` |
-| Kategori | `Pengembangan Perangkat Lunak`, `Pengadaan Hardware & Software`, `IT Infrastructure`, `Solusi IoT`, `IT Professional Staffing`, `Networking & Security`, `Kartu dan Chip Uang Elektronik`, `Produk Prabayar`, `Lainnya` |
+| Kategori (tabel `service_categories`) | `Pengembangan Perangkat Lunak`, `Pengadaan Hardware & Software`, `IT Infrastructure`, `Solusi IoT`, `IT Professional Staffing`, `Networking & Security`, `Kartu dan Chip Uang Elektronik`, `Produk Prabayar`, `Lainnya` |
 | Target mulai | `Dalam 1 bulan`, `1 sampai 3 bulan`, `Lebih dari 3 bulan` |
 | Anggaran | `""` (belum ditentukan), `Di bawah Rp100 juta`, `Rp100 juta sampai Rp500 juta`, `Di atas Rp500 juta` |
 | Jadwal | `""`, `Kamis, 10.00 WIB`, `Kamis, 14.00 WIB`, `Jumat, 09.30 WIB` |
 | Sumber | `Formulir web`, `Email`, `WhatsApp`, `Telepon`, `Referral`, `Lainnya` |
 | Jenis aktivitas | `Email`, `Telepon / WhatsApp`, `Rapat`, `Catatan` |
-| Peran | `admin`, `pic`, `manajer` |
+| Peran | `admin` (Owner, hanya baca), `manajer` (mengelola semua), `pic` (hanya prospek miliknya) |
 | Tahapan (indeks) | `0` Baru, `1` Dikualifikasi, `2` Konsultasi, `3` Penawaran, `4` Selesai (proposal: Won/Lost, lihat PRD §11) |
 | Prioritas | `Tinggi`, `Sedang`, `Rendah` |
 
@@ -76,14 +76,14 @@ Response: `{ no, kat, created, stage, jadwal }`. 404 jika tiket/kode salah.
 Semua data awal CRM sekaligus.
 ```json
 {
-  "me":    { "id": 1, "nama": "...", "email": "...", "peran": "admin" },
+  "me":    { "id": 1, "nama": "...", "email": "...", "peran": "manajer" },
   "leads": [Lead],
   "logs":  [{ "t": 0, "u": "pengguna", "a": "aksi", "d": "rincian", "no": "tiket" }],
   "cfg":   Config,
   "users": [{ "id": 1, "nama": "...", "email": "...", "peran": "pic", "aktif": 1 }]
 }
 ```
-PIC hanya menerima lead miliknya dan `logs` kosong. Selain admin, `users` hanya berisi daftar PIC aktif.
+PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hanya berisi daftar PIC aktif. Peran `admin` (Owner) hanya membaca: melihat semua prospek dan log audit tanpa bisa mengubah.
 
 **Bentuk `Lead`:**
 ```json
@@ -106,16 +106,16 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain admin, `users` hanya 
 #### Aksi prospek
 | Method | Path | Peran | Body | Response |
 |---|---|---|---|---|
-| POST | `/api/leads` | admin, pic | field seperti inquiry (JSON) + `sumber` | `{ no }` (input manual dari email/WA) |
-| POST | `/api/leads/:no/stage` | admin, pic pemilik | `{ to: 0-4 }` | `{ ok }` (409 jika sudah selesai) |
-| POST | `/api/leads/:no/pic` | admin | `{ pic_id }` (null = lepas) | `{ ok }` |
-| POST | `/api/leads/:no/activities` | admin, pic pemilik | `{ jenis, catatan, pengingat? }` | `{ ok }` |
-| POST | `/api/leads/:no/activities/:aid/done` | admin, pic pemilik | – | `{ ok }` |
-| POST | `/api/leads/:no/email` | admin, pic pemilik | `{ subjek, isi }` | `{ status }` (terkirim / dicatat di outbox) |
+| POST | `/api/leads` | manajer, pic | field seperti inquiry (JSON) + `sumber` | `{ no }` (input manual dari email/WA) |
+| POST | `/api/leads/:no/stage` | manajer, pic pemilik | `{ to: 0-4 }` | `{ ok }` (409 jika sudah selesai) |
+| POST | `/api/leads/:no/pic` | manajer | `{ pic_id }` (null = lepas) | `{ ok }` |
+| POST | `/api/leads/:no/activities` | manajer, pic pemilik | `{ jenis, catatan, pengingat? }` | `{ ok }` |
+| POST | `/api/leads/:no/activities/:aid/done` | manajer, pic pemilik | – | `{ ok }` |
+| POST | `/api/leads/:no/email` | manajer, pic pemilik | `{ subjek, isi }` | `{ status }` (terkirim / dicatat di outbox) |
 | GET | `/api/leads/:no/file` | semua yang login | – | unduhan berkas |
 | GET | `/api/export.csv` | semua yang login | – | unduhan CSV |
 
-#### Pengaturan & pengguna (admin)
+#### Pengaturan & pengguna (manajer)
 | Method | Path | Body | Response |
 |---|---|---|---|
 | PUT | `/api/config` | `{ cfg: Config, recalc?: boolean }` | `{ ok }` |
