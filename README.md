@@ -9,7 +9,7 @@ Website publik untuk calon klien B2B (profil, produk kartu dan chip, layanan TI,
 ```
 project-capstone/
 ├── frontend/   Tampilan web (React + Vite)
-├── backend/    Server API, database, email (Node.js + Express)
+├── backend/    Server API, database PostgreSQL, email (Node.js + Express)
 └── docs/       Dokumen project
 ```
 
@@ -19,6 +19,7 @@ project-capstone/
 |---|---|
 | `PRD.md` | Kebutuhan produk: pengguna, halaman, fitur (FR), non-fungsional (NFR), aturan skor dan SLA, kriteria uji |
 | `API.md` | Kontrak API antara frontend dan backend |
+| `DATABASE.md` | Skema PostgreSQL: tabel, relasi (ERD), view, dan cara migrasi |
 | `DESIGN.md` | Arah visual: warna, font, tata letak 12 kolom, pola section, gerak |
 | `design-references/` | Palet warna, kredit foto, dan sumber logo mitra (`photo-credits.md`) |
 
@@ -53,21 +54,27 @@ Gambar dan logo ada di `frontend/public/` (`brand/`, `images/<kategori>/`, logo 
 ```
 backend/
 ├── server.js     Rute API, autentikasi, keamanan
-├── lib.js        Database, skor prioritas, SLA, email
-├── scripts/      test.js, seed-demo.js, user-add.js
+├── database.js   Koneksi PostgreSQL dan migrasi
+├── lib.js        Kueri CRM, skor prioritas, SLA, email
+├── db/           migrations/ (skema SQL) dan seeds/ (akun demo via psql)
+├── scripts/      test.js, db-migrate.js, seed-demo.js, seed-extra.js, user-add.js
 ├── public/       Tampilan HTML lama (akan digantikan frontend React)
 └── README.md     Detail menjalankan dan memasang backend
 ```
 
 ## Menjalankan
 
-Butuh Node.js 22.13 atau lebih baru.
+Butuh Node.js 22.13 atau lebih baru dan PostgreSQL 14 atau lebih baru.
 
 ```bash
+# Database (sekali saja)
+createdb ibb
+
 # Backend (http://localhost:3000)
 cd backend
 npm install
-npm start
+export DATABASE_URL=postgres://postgres@localhost:5432/ibb
+npm start            # menjalankan migrasi otomatis lalu server
 
 # Frontend (http://localhost:5173), di terminal lain
 cd frontend
@@ -77,7 +84,7 @@ npm run dev
 
 Frontend meneruskan semua request `/api` ke backend di port 3000. Katalog design system bisa dilihat di `http://localhost:5173/design-system`.
 
-Tes backend: `cd backend && npm test`.
+Tes backend: `cd backend && npm test` (membuat database uji sementara di server PostgreSQL yang sama lalu menghapusnya).
 
 Akun untuk login dan isi file `.env` (dibuat sendiri, tidak ada di repo) dijelaskan di [`backend/README.md`](backend/README.md).
 

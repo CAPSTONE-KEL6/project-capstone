@@ -25,7 +25,7 @@ PT Indo Buana Berkah (IBB) adalah perusahaan TI (berdiri 2020) yang menyediakan 
 |---|---|---|
 | Frontend | **React** (Vite) di folder `frontend/` | Wajib memakai design system di `frontend/src/design-system/` |
 | Backend | Node.js + Express (`backend/server.js`, `backend/lib.js`) | Dipegang agent/anggota fullstack |
-| Database | **PostgreSQL** | Kode saat ini masih SQLite (`node:sqlite`); migrasi dikerjakan fullstack |
+| Database | **PostgreSQL** | Sudah dipakai di backend (migrasi SQL di `backend/db/migrations/`, lihat `docs/DATABASE.md`) |
 | Email | SMTP via Nodemailer | Tanpa SMTP, email hanya dicatat di tabel `outbox` |
 | Hosting | Wajib HTTPS + layanan email | Teknologi open source / gratis (batasan ekonomi) |
 
@@ -175,12 +175,12 @@ Payment gateway, keranjang belanja, transaksi pembayaran, e-signature, manajemen
 
 | # | Topik | Proposal | Kode sekarang |
 |---|---|---|---|
-| 1 | Database | Relasional; tim memilih **PostgreSQL** | SQLite (`node:sqlite`), file `data/ibb.db` |
+| 1 | Database | Relasional; tim memilih **PostgreSQL** | **Selesai:** PostgreSQL 16 lewat `pg`, migrasi di `backend/db/migrations/` (lihat `docs/DATABASE.md`) |
 | 2 | Komponen skor | Ada **jenis instansi** (40/25/20); bobot di Tabel 8 | Tanpa jenis instansi; bobot berbeda (target 30/20/10, anggaran 25/20/15/5, keterangan bertingkat, kategori 20/10). TC-10 menghasilkan 25, bukan 35 |
 | 3 | Tahapan akhir | **Won / Lost**, alasan Lost wajib | Satu tahap `Selesai` (indeks 4), tanpa alasan |
 | 4 | Status tiket | Menampilkan tahapan, jadwal, **lampiran, pesan dari tim**; tautan berkedaluwarsa | Hanya no, kategori, tanggal, tahapan, jadwal; tidak kedaluwarsa |
-| 5 | Kategori layanan | Bisa dikonfigurasi admin (tabel `service_categories`) | Daftar di-hardcode di `backend/lib.js` |
-| 6 | Aturan skor | Tabel `scoring_rules` | Disimpan sebagai JSON di tabel `settings` |
+| 5 | Kategori layanan | Bisa dikonfigurasi admin (tabel `service_categories`) | **Selesai di backend:** tabel `service_categories` (kelompok skor tinggi/rendah/lainnya, bisa dinonaktifkan). Daftar di formulir React masih di `frontend/src/content/inquiryOptions.js` sampai ada `GET /api/options` |
+| 6 | Aturan skor | Tabel `scoring_rules` | **Selesai:** tabel `scoring_rules` dan `priority_rules`; API `GET /api/state` dan `PUT /api/config` tetap memakai bentuk `Config` yang sama |
 | 7 | Tipe lampiran | PDF / DOCX | PDF, DOC, DOCX, XLS, XLSX |
 | 8 | Anti-spam | Captcha | Honeypot + rate limit |
 | 9 | SLA maksimal | Wawancara: respons paling lama 24 jam | Rendah = 2 hari kerja (sesuai Tabel 9, tapi > 24 jam) |

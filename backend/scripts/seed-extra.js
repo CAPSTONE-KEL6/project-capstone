@@ -1,10 +1,15 @@
 'use strict';
+// Menambah prospek contoh yang lebih realistis (semua tahapan dan status SLA). JANGAN dijalankan pada data asli.
+// Jalankan setelah `npm run seed:demo`:  npm run seed:extra
 const L = require('../lib');
-const { db, ST } = L;
+const { ST, ts } = L;
+const { one, query, pool } = L.db;
 
-const picRina = db.prepare("select id from users where peran='pic' order by id limit 1").get();
-const picDimas = db.prepare("select id from users where peran='pic' order by id limit 1 offset 1").get();
-const admin = db.prepare("select id, nama from users where peran='admin' order by id limit 1").get();
+(async () => {
+await L.db.migrate();
+const picRina = await one("select id from users where peran='pic' order by id limit 1");
+const picDimas = await one("select id from users where peran='pic' order by id limit 1 offset 1");
+const admin = await one("select id, nama from users where peran in ('manajer','admin') order by peran desc, id limit 1");
 
 const H = 3600e3;
 const D = 24 * H;
@@ -155,7 +160,7 @@ const extraLeads = [
 
 let count = 0;
 for (const item of extraLeads) {
-  const res = L.createInquiry(
+  const res = await L.createInquiry(
     {
       nama: item.nama, email: item.email, instansi: item.instansi, jenis: item.jenis,
       kat: item.kat, tgt: item.tgt, ang: item.ang, ket: item.ket,
@@ -166,26 +171,24 @@ for (const item of extraLeads) {
     { at: item.at, picId: item.picId }
   );
 
-  const lead = db.prepare('select id from leads where id=?').get(res.leadId);
-  if (lead) {
-    // Atur respons pertama jika sudah direspons
-    const firstResp = item.responded ? item.at + (item.respOffset || H) : null;
-    db.prepare('update leads set tahapan=?, respons_pertama=? where id=?').run(item.stage, firstResp, lead.id);
+  // Atur respons pertama jika sudah direspons
+  const firstResp = item.responded ? item.at + (item.respOffset || H) : null;
+  await query('update leads set tahapan=$1, respons_pertama=$2 where id=$3', [item.stage, ts(firstResp), res.leadId]);
 
-    // Catat riwayat perpindahan tahapan secara berurutan
-    const actorName = item.picId === picDimas?.id ? 'Dimas' : (item.picId === picRina?.id ? 'Rina' : (admin?.nama || 'Administrator'));
-    for (let s = 1; s <= item.stage; s++) {
-      db.prepare('insert into stage_history(lead_id,dari,ke,oleh,waktu) values(?,?,?,?,?)')
-        .run(lead.id, ST[s - 1], ST[s], actorName, item.at + s * 6 * H);
-    }
+  // Catat riwayat perpindahan tahapan secara berurutan
+  const actorName = item.picId === picDimas?.id ? 'Dimas' : (item.picId === picRina?.id ? 'Rina' : (admin?.nama || 'Manajer'));
+  for (let s = 1; s <= item.stage; s++) {
+    await query('insert into stage_history(lead_id,dari,ke,oleh,waktu) values($1,$2,$3,$4,$5)',
+      [res.leadId, ST[s - 1], ST[s], actorName, ts(item.at + s * 6 * H)]);
+  }
 
-    // Tambahkan catatan aktivitas jika ada
-    if (item.note) {
-      db.prepare('insert into activities(lead_id,user_id,oleh,jenis,catatan,dibuat_pada) values(?,?,?,?,?,?)')
-        .run(lead.id, item.picId || admin?.id || null, actorName, 'Catatan', item.note, firstResp || (item.at + 2 * H));
-    }
+  // Tambahkan catatan aktivitas jika ada
+  if (item.note) {
+    await query('insert into activities(lead_id,user_id,oleh,jenis,catatan,dibuat_pada) values($1,$2,$3,$4,$5,$6)',
+      [res.leadId, item.picId || admin?.id || null, actorName, 'Catatan', item.note, ts(firstResp || (item.at + 2 * H))]);
   }
   count++;
 }
-
-console.log(`Berhasil menambahkan ${count} prospek tambahan (Total sekarang: ${db.prepare('select count(*) c from leads').get().c} prospek).`);
+console.log(`Data contoh tambahan dimuat (${count} prospek).`);
+await pool.end();
+})().catch((e) => { console.error(e.message); process.exit(1); });

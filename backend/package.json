@@ -1,12 +1,14 @@
 {
   "name": "ibb-web",
   "version": "1.0.0",
-  "description": "Website company profile dan CRM-lite PT Indo Buana Berkah",
+  "description": "Website company profile dan CRM-lite PT Indo Buana Berkah (Express + PostgreSQL)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node scripts/test.js",
+    "db:migrate": "node scripts/db-migrate.js",
     "seed:demo": "node scripts/seed-demo.js",
+    "seed:extra": "node scripts/seed-extra.js",
     "user:add": "node scripts/user-add.js"
   },
   "keywords": [],
@@ -16,7 +18,8 @@
     "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
     "multer": "^2.5.0",
-    "nodemailer": "^10.3.1"
+    "nodemailer": "^10.3.1",
+    "pg": "^8.23.1"
   },
   "private": true,
   "engines": {
