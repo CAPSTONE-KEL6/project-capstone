@@ -179,7 +179,7 @@ const transporter = process.env.SMTP_HOST ? nodemailer.createTransport({
 async function sendMail(to, subject, text, tiket = '') {
   let status = 'tersimpan (SMTP belum diatur)';
   if (transporter) {
-    try { await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, subject, text }); status = 'terkirim'; }
+    try { await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, replyTo: process.env.MAIL_REPLY_TO || undefined, subject, text }); status = 'terkirim'; }
     catch (e) { status = 'gagal: ' + String(e.message).slice(0, 120); }
   }
   await query('insert into outbox(kepada,subjek,isi,status,tiket) values($1,$2,$3,$4,$5)', [to, subject.slice(0, 200), text, status, tiket]);

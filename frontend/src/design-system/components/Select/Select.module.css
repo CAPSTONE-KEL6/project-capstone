@@ -5,7 +5,7 @@
 .select {
   composes: control from '../FormField/FormField.module.css';
 
-  padding-right: calc(var(--space-3) * 2 + 1em);
+  padding-right: calc(var(--space-2) * 2 + 1em);
   appearance: none;
   text-overflow: ellipsis;
 }
@@ -13,7 +13,7 @@
 .caret {
   position: absolute;
   top: 50%;
-  right: var(--space-3);
+  right: var(--space-2);
   color: var(--color-brand-navy);
   pointer-events: none;
   transform: translateY(-50%);

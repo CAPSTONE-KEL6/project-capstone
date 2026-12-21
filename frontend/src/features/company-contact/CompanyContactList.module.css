@@ -1,6 +1,6 @@
 .contactList {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-3);
   font-style: normal;
 }
 

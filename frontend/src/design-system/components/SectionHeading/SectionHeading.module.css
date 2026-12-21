@@ -1,11 +1,11 @@
 .sectionHeading {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-3);
 }
 
 .text {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-2);
   max-width: var(--measure-text);
 }
 
@@ -23,19 +23,6 @@
   margin-inline: auto;
 }
 
-/* Penanda section: elemen dekoratif non-teks, jadi Mantis boleh dipakai di latar terang. */
-.accentRule {
-  width: var(--accent-rule-width);
-  height: var(--accent-rule-height);
-  border-radius: var(--radius-tag);
-  background-color: var(--color-action);
-  transform-origin: left center;
-}
-
-.alignCenter .accentRule {
-  transform-origin: center;
-}
-
 .title {
   color: var(--color-text);
   font-size: var(--font-size-3xl);
@@ -45,6 +32,8 @@
 .lead {
   color: var(--color-text-muted);
   font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-lead);
 }
 
 .action {
@@ -55,6 +44,6 @@
   .withAction {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
-    gap: var(--space-8);
+    gap: var(--space-6);
   }
 }

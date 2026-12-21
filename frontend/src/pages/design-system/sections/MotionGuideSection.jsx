@@ -1,12 +1,10 @@
 import {
   Card,
-  Grid,
   ParallaxImage,
   ScrollReveal,
   SectionHeading,
   SplitHeading,
   Stack,
-  TiltSurface,
 } from '../../../design-system/index.js';
 import { about } from '../../../content/companyProfile.js';
 import { GuideExampleLabel } from '../GuideExampleLabel.jsx';
@@ -38,9 +36,9 @@ export function MotionGuideSection() {
             </li>
           ))}
         </ul>
-        <GuideExampleLabel name="SplitHeading" rule='Judul per kata. Satu kali per layar, untuk h1 halaman. playOn="scroll" untuk contoh ini.' />
+        <GuideExampleLabel name="SplitHeading" rule='Judul naik baris demi baris (jeda 0,12 s per baris). Satu kali per layar, untuk h1 halaman. playOn="scroll" untuk contoh ini.' />
         <SplitHeading as="p" text="Teknologi yang relevan. Solusi yang tepat guna." playOn="scroll" className={styles.demoHeading} />
-        <GuideExampleLabel name="ScrollReveal staggerChildren" rule="Naik 24 px dan memudar sekali saat masuk layar; anak muncul bergantian 0,08 s." />
+        <GuideExampleLabel name="ScrollReveal staggerChildren" rule="Naik 24 px dan memudar sekali saat masuk layar (expo.out, 0,9 s); anak muncul bergantian 0,08 s." />
         <ScrollReveal staggerChildren className={styles.row}>
           {REVEAL_SAMPLES.map((sample) => (
             <Card key={sample} padding="compact">
@@ -48,19 +46,11 @@ export function MotionGuideSection() {
             </Card>
           ))}
         </ScrollReveal>
-        <Grid layout="split-6-6">
-          <Stack gap="default">
-            <GuideExampleLabel name="ParallaxImage" rule="Foto besar bergeser 10% lebih lambat dari scroll. Hanya untuk hero dan split." />
-            <ParallaxImage className={styles.parallaxDemo} image={about.image} />
-          </Stack>
-          <Stack gap="default">
-            <GuideExampleLabel name="TiltSurface" rule="Miring mengikuti kursor (mouse saja). Hanya untuk kartu produk di hero." />
-            <TiltSurface className={styles.tiltDemo}>Gerakkan kursor di sini</TiltSurface>
-          </Stack>
-        </Grid>
+        <GuideExampleLabel name="ParallaxImage" rule="Foto bergeser 4% lebih lambat dari scroll, sangat halus. Hanya untuk foto PageHero dan split di halaman detail." />
+        <ParallaxImage className={styles.parallaxDemo} image={about.image} />
         <GuideExampleLabel
-          name="PageTransition, SectionHeading, CountUp, Marquee"
-          rule="Perpindahan halaman memudar (lihat lewat navbar). Garis aksen judul tergambar, angka fakta menghitung naik, dan marquee mitra bisa dijeda: contohnya ada di bagian pola."
+          name="SiteHeader, PageTransition, ImageReveal, HorizontalGallery, CountUp"
+          rule="Header menyusut menjadi kapsul mengikuti scroll. Halaman memudar saat berpindah. Foto terbuka dengan clip-path saat masuk layar. Galeri layanan beranda ter-pin dan bergeser ke samping. Angka fakta menghitung naik. Tidak ada gerak yang berulang terus."
         />
       </Stack>
     </section>

@@ -1,7 +1,7 @@
 .panel {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-7) var(--space-6);
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background-color: var(--color-surface-raised);
@@ -27,13 +27,13 @@
 .form,
 .session {
   display: grid;
-  gap: var(--space-4);
-  margin-top: var(--space-2);
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-2);
   align-items: center;
 }

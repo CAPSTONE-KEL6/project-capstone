@@ -11,6 +11,7 @@ const VARIANT_CLASS_NAMES = {
 };
 
 const SIZE_CLASS_NAMES = {
+  sm: styles.sizeCompact,
   md: styles.sizeMedium,
   lg: styles.sizeLarge,
 };

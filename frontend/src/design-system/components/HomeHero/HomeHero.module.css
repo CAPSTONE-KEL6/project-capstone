@@ -1,114 +1,67 @@
+/* Mengisi satu layar di bawah header; isi di tengah vertikal agar tidak ada pita kosong. */
 .hero {
-  --color-text: var(--color-text-inverse);
-  --color-text-muted: var(--color-neutral-on-dark-muted);
-  --color-focus-ring: var(--color-accent);
-
-  position: relative;
   display: grid;
-  grid-template-rows: 1fr auto;
-  min-height: var(--hero-min-height);
-  padding-top: calc(var(--header-height) + var(--space-7));
-  overflow: hidden;
-  background-color: var(--color-surface-dark);
+  align-items: center;
+  min-height: 100svh;
+  padding-top: calc(var(--header-height) + var(--space-3));
+  padding-bottom: var(--space-section-bottom);
+  background-color: var(--color-surface-page);
   color: var(--color-text);
-  isolation: isolate;
-}
-
-.backgroundImage {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-}
-
-.overlay {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--gradient-hero-overlay-mobile);
 }
 
 .layout {
   display: grid;
-  gap: var(--space-7);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  padding-bottom: var(--space-8);
+  gap: var(--space-5);
 }
 
 .message {
   display: grid;
-  gap: var(--space-5);
+  justify-items: start;
+  gap: var(--space-3);
 }
 
 .title {
-  max-width: 17ch;
-  font-size: var(--font-size-display);
+  font-size: var(--font-size-hero);
+  font-weight: var(--font-weight-heading);
+  letter-spacing: var(--letter-spacing-display);
   line-height: var(--line-height-tight);
 }
 
 .lead {
-  max-width: 52ch;
+  max-width: 40ch;
   color: var(--color-text-muted);
   font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-lead);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+  gap: var(--control-gap);
+  margin-top: var(--space-1);
 }
 
 .visual {
-  display: none;
-}
-
-/* Tagline di garis bawah hero, terpisah dari pesan utama. */
-.taglineBar {
-  border-top: 1px solid var(--color-border-on-dark);
-  background-color: var(--color-surface-on-dark);
-}
-
-.tagline {
-  display: grid;
-  gap: var(--space-1);
-  padding-block: var(--space-4);
-}
-
-.taglineText {
-  font-weight: var(--font-weight-semibold);
-}
-
-.focusAreas {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-@media (--viewport-md) {
-  .tagline {
-    grid-template-columns: auto auto;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-5);
-  }
+  width: 100%;
+  max-width: 36rem;
+  justify-self: center;
 }
 
 @media (--viewport-lg) {
-  .overlay {
-    background: var(--gradient-hero-overlay);
-  }
-
-  /* Grid 12 kolom: pesan 7 kolom, visual 5 kolom. */
   .layout {
     grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
-    gap: var(--grid-gap);
+    column-gap: var(--grid-gap);
   }
 
   .message {
-    grid-column: span 7;
+    grid-column: 1 / span 6;
   }
 
   .visual {
-    display: block;
-    grid-column: span 5;
+    grid-column: 7 / span 6;
+    max-width: none;
   }
 }

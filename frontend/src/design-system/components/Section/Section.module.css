@@ -25,7 +25,7 @@
 }
 
 .spacingRoomy {
-  padding-block: var(--space-section-roomy);
+  padding-block: var(--space-section-top) var(--space-section-bottom);
 }
 
 .divider {

@@ -1,7 +1,7 @@
 .success {
   display: grid;
   justify-items: start;
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 
 .icon {
@@ -29,7 +29,7 @@
 
 .credentials {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   width: 100%;
   margin: 0;
 }
@@ -38,7 +38,7 @@
 .credential {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-2) var(--space-3);
   border: 2px dashed var(--color-action);
   border-radius: var(--radius-control);
   background-color: var(--color-action-subtle);
@@ -63,7 +63,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .copyMessage {

@@ -1,28 +1,31 @@
 import {
+  Accordion,
   FactList,
   FeatureCard,
   Grid,
   MediaSplit,
-  PartnerLogoMarquee,
+  MediaTile,
+  NumberedList,
+  PartnerLogo,
   ProcessSteps,
+  ScrollScaleImage,
   SectionHeading,
-  ServiceCard,
   Stack,
   TextLink,
 } from '../../../design-system/index.js';
 import { about, partners } from '../../../content/companyProfile.js';
 import { companyFacts } from '../../../content/companyFacts.js';
+import { frequentQuestions } from '../../../content/frequentQuestions.js';
+import { inquiryProcess } from '../../../content/inquiryProcess.js';
 import { procurementSteps, products } from '../../../content/productCatalog.js';
-import { services } from '../../../content/serviceCatalog.js';
 import { pagePaths } from '../../../content/siteNavigation.js';
 import { GuideExampleLabel } from '../GuideExampleLabel.jsx';
 import styles from '../DesignSystemPage.module.css';
 
 const [tapCash] = products;
 const [introParagraph] = about.paragraphs;
-const SAMPLE_SERVICES = services.slice(0, 3);
 
-/* Pola isi section, masing-masing dengan konten asli situs. */
+/* Pola isi section, masing-masing dengan konten asli situs. Beranda memakai gambar lebih banyak dari teks. */
 export function ContentPatternGuideSection() {
   return (
     <section id="pola-isi" className={styles.topic} aria-labelledby="judul-pola-isi">
@@ -30,34 +33,43 @@ export function ContentPatternGuideSection() {
         <SectionHeading
           id="judul-pola-isi"
           title="Pola isi section"
-          lead="Satu pola per section. Pola dipilih dari isinya: daftar setara memakai grid kartu, satu cerita memakai split, angka nyata memakai blok fakta."
+          lead="Judul pendek, paling banyak satu baris pengantar, sisanya gambar. Penjelasan panjang ada di halaman detail."
         />
-        <GuideExampleLabel name="Grid cards-3 + ServiceCard" rule="Kartu setara bernomor, tanpa ikon. Sorot menebalkan garis ke navy; seluruh kartu satu tautan." />
-        <Grid as="ul" role="list" layout="cards-3" isStaggered>
-          {SAMPLE_SERVICES.map((service, index) => (
-            <li key={service.id}>
-              <ServiceCard
-                id={`contoh-${service.id}`}
-                number={String(index + 1).padStart(2, '0')}
-                title={service.title}
-                description={service.summary}
-                to={`${pagePaths.services}#${service.id}`}
-                linkLabel="Lihat detail layanan"
-              />
+        <GuideExampleLabel
+          name="MediaTile (dan HorizontalGallery di beranda)"
+          rule="Ubin foto besar dengan nama dan satu kata keterangan; foto terbuka dari bawah saat masuk layar. Di beranda, ubin layanan berada di galeri yang ter-pin dan bergeser ke samping saat di-scroll (layar 1024 px ke atas)."
+        />
+        <Grid as="ul" role="list" layout="cards-3" aria-label="Contoh ubin produk">
+          {products.map((product) => (
+            <li key={product.id}>
+              <MediaTile image={product.image} title={product.name} meta={product.category} to={pagePaths.products} />
             </li>
           ))}
         </Grid>
-        <GuideExampleLabel name="FeatureCard layout=horizontal" rule="Kartu produk: foto kiri, teks kanan; berselang-seling di halaman detail dengan isReversed." />
+        <GuideExampleLabel name="ScrollScaleImage" rule="Foto lebar yang membesar dari 90% ke 100% mengikuti scroll. Satu per halaman." />
+        <ScrollScaleImage image={about.image} />
+        <GuideExampleLabel name="PartnerLogo (grid statis)" rule="Logo resmi mitra, abu-abu lalu berwarna saat disorot. Statis, tanpa marquee; muncul halus sekali saat masuk layar." />
+        <Grid as="ul" role="list" layout="cards-4" isStaggered aria-label="Contoh logo mitra">
+          {partners.map((partner) => (
+            <li key={partner.name}>
+              <PartnerLogo className={styles.partnerTile} name={partner.name} logo={partner.logo} />
+            </li>
+          ))}
+        </Grid>
+        <GuideExampleLabel name="NumberedList" rule="Hanya untuk urutan sungguhan. Nomor tiket contoh tampil dalam huruf mono (ciri khas, khusus tempat terkait tiket)." />
+        <NumberedList items={inquiryProcess.steps} label="Contoh alur setelah mengirim" />
+        <GuideExampleLabel name="Accordion" rule="Tanya-jawab: hanya pertanyaan yang jawabannya fakta sistem." />
+        <Accordion items={frequentQuestions.slice(0, 2)} headingLevel="h3" />
+        <GuideExampleLabel name="FeatureCard, MediaSplit, FactList, ProcessSteps" rule="Pola halaman detail (Produk, Tentang Kami): kartu foto + teks, split foto 7 + teks 5, fakta, alur produk." />
         <FeatureCard
           id="contoh-kartu-produk"
           layout="horizontal"
           image={tapCash.image}
-          eyebrow={`01 · ${tapCash.category}`}
+          eyebrow={tapCash.category}
           title={tapCash.name}
           description={tapCash.summary}
           tags={tapCash.uses}
         />
-        <GuideExampleLabel name="MediaSplit" rule="Foto 7 kolom + teks 5 kolom, teks di tengah vertikal. Satu tautan ke halaman detail." />
         <MediaSplit image={about.image}>
           <h3 className={styles.demoHeading}>{about.title}</h3>
           <p className={styles.muted}>{introParagraph}</p>
@@ -65,11 +77,7 @@ export function ContentPatternGuideSection() {
             Profil lengkap
           </TextLink>
         </MediaSplit>
-        <GuideExampleLabel name="FactList + CountUp" rule="Hanya fakta yang bisa dihitung dari data situs. Angka menghitung naik sekali saat terlihat." />
         <FactList facts={companyFacts} />
-        <GuideExampleLabel name="PartnerLogoMarquee" rule="Logo resmi mitra, abu-abu lalu berwarna saat disorot. Bergulir pelan, berhenti saat disorot atau dijeda." />
-        <PartnerLogoMarquee partners={partners} label="Contoh logo mitra" />
-        <GuideExampleLabel name="ProcessSteps" rule="Langkah nyata sesuai proses; garis tergambar mengikuti scroll." />
         <ProcessSteps steps={procurementSteps} label="Contoh alur kebutuhan" />
       </Stack>
     </section>

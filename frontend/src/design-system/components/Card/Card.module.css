@@ -22,15 +22,15 @@
 }
 
 .paddingCompact {
-  padding: var(--space-4);
+  padding: var(--space-2);
 }
 
 .paddingDefault {
-  padding: var(--space-5);
+  padding: var(--space-3);
 }
 
 @media (--viewport-md) {
   .paddingDefault {
-    padding: var(--space-6);
+    padding: var(--space-4);
   }
 }

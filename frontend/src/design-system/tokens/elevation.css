@@ -1,7 +1,9 @@
 /* Halaman datar secara default; bayangan hanya untuk elemen yang melayang (menu, popover, modal). */
 :root {
   --shadow-overlay: 0 12px 32px rgb(0 31 63 / 0.16);
-  --shadow-header: 0 4px 20px rgb(0 31 63 / 0.1);
-  --shadow-floating-card: 0 30px 60px rgb(0 0 0 / 0.35);
-  --shadow-card-hover: 0 18px 40px rgb(0 31 63 / 0.14);
+  /* Objek produk di hero: bayangan netral lembut agar kartu terasa nyata. */
+  --shadow-product: 0 24px 48px rgb(0 31 63 / 0.12);
+  /* Kapsul header melayang di atas konten: bayangan kecil netral, bukan glow. */
+  --shadow-capsule: 0 8px 24px rgb(0 31 63 / 0.08);
+  --blur-glass: 20px;
 }

@@ -24,7 +24,7 @@ export function LayoutGuideSection() {
         <SectionHeading
           id="judul-tata-letak"
           title="Tata letak"
-          lead="Container 1200 px dengan gutter 16 sampai 40 px. Grid 12 kolom aktif mulai 1024 px dan hanya dipakai lewat preset Grid. Judul section selalu rata kiri; rata tengah hanya untuk judul pendek tanpa paragraf (mis. Dipercaya Oleh)."
+          lead="Satu margin: semua isi berdiri di tepi container yang sama (lebar isi 1280 px, gutter 16 px di ponsel sampai 80 px di 1440 px). Grid 12 kolom aktif mulai 1024 px, hanya lewat preset Grid. Satu skala jarak kelipatan 8: 8 di dalam kelompok, 24 antar kelompok, 88 atas dan 56 bawah di setiap section. Padding kartu sama di empat sisi. Tombol 48 px (besar 56 px, navbar 44 px), jarak antar tombol 8 px. Judul section rata kiri."
         />
         <div className={joinClassNames(styles.gridDemo, styles.twelveColumns)} aria-label="Dua belas kolom grid">
           {TWELVE_COLUMNS.map((column) => (

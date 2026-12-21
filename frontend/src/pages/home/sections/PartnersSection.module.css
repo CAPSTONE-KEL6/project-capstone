@@ -1,0 +1,4 @@
+/* Di grid, kotak logo mengisi kolomnya alih-alih memakai lebar tetap marquee. */
+.logo {
+  width: 100%;
+}

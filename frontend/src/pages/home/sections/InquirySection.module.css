@@ -1,18 +1,18 @@
 .layout {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
   align-items: start;
 }
 
 .request {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .formCard {
   --color-focus-ring: var(--color-brand-blue);
 
-  padding: var(--space-5);
+  padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background-color: var(--color-surface-raised);
@@ -26,8 +26,8 @@
   --color-focus-ring: var(--color-accent);
 
   display: grid;
-  gap: var(--space-5);
-  padding: var(--space-6) var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
   border-radius: var(--radius-card);
   background-color: var(--color-surface-dark);
   color: var(--color-text);
@@ -39,19 +39,19 @@
 
 @media (--viewport-md) {
   .formCard {
-    padding: var(--space-6);
+    padding: var(--space-4);
   }
 }
 
 @media (--viewport-lg) {
   .layout {
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-    gap: var(--space-7);
+    gap: var(--space-5);
   }
 
   .contactPanel {
     position: sticky;
-    top: calc(var(--header-height-compact) + var(--space-5));
-    margin-top: var(--space-8);
+    top: var(--sticky-index-top);
+    margin-top: var(--space-6);
   }
 }

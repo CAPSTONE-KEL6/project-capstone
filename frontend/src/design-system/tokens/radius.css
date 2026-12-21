@@ -1,7 +1,9 @@
-/* Radius berbeda per jenis elemen; tidak ada elemen berbentuk pil (DESIGN.md bagian 6). */
+/* Radius lembut ala Apple tetapi berjenjang per jenis elemen; hanya header kapsul yang berbentuk pil. */
 :root {
   --radius-tag: 4px;
   --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-dialog: 16px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --radius-dialog: 20px;
+  --radius-capsule: 999px;
 }

@@ -21,7 +21,11 @@ const LAYOUT_CLASS_NAMES = {
   'aside-3-9': styles.aside39,
 };
 
-/** `isStaggered`: anak langsung muncul bergantian saat grid masuk layar (deretan kartu). */
+/**
+ * `isStaggered`: anak langsung muncul bergantian saat grid masuk layar (deretan kartu). Jangan dipakai
+ * untuk anak yang sudah memunculkan dirinya sendiri (FeatureCard): dua animasi masuk pada elemen yang
+ * sama membuatnya tetap tersembunyi. Pakai revealDelay pada anak itu.
+ */
 export function Grid({
   as = 'div',
   layout = 'cards-3',

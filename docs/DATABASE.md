@@ -7,7 +7,7 @@ Skema database CRM-lite dan akun staf PT Indo Buana Berkah. Sumber kebenaran ada
 |---|---|
 | `001_skema_awal.sql` | 14 tabel, indeks, trigger `diperbarui_pada`, fungsi `epoch_ms()`, 3 view |
 | `002_data_referensi.sql` | Tahapan pipeline, 9 kategori layanan, aturan skor v2, aturan prioritas dan SLA |
-| `seeds/akun-demo.sql` | Akun demo (Owner, Manajer, 2 PIC) lewat `psql -v`, password di-hash bcrypt oleh `pgcrypto` |
+| `seeds/akun-demo.sql` | Akun dummy (Owner, Manajer, 2 PIC) dengan password tetap, di-hash bcrypt oleh `pgcrypto` |
 
 Migrasi dijalankan otomatis oleh `npm start`, atau manual dengan `npm run db:migrate`. Yang sudah jalan
 dicatat di `schema_migrations`, dan kunci `pg_advisory_lock` mencegah dua server menjalankan migrasi bersamaan.

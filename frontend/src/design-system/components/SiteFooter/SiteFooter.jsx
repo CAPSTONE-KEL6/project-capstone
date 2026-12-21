@@ -1,17 +1,15 @@
 import { Link } from 'react-router';
 import { Container } from '../Container/Container.jsx';
 import { Logo } from '../Logo/Logo.jsx';
-import { FooterAction } from './FooterAction.jsx';
 import styles from './SiteFooter.module.css';
 
 /**
- * Footer korporat: identitas, kelompok tautan ke halaman nyata, kontak lengkap, jalur utilitas
- * (Cek Status Tiket, Login Staf), dan hak cipta.
+ * Footer korporat: identitas, kelompok tautan ke halaman nyata (termasuk Login Staf sebagai teks),
+ * kontak lengkap, dan hak cipta.
  * - `linkGroups`: { id, title, links: { label, to }[] }[]
  * - `contact`: { companyName, email, phoneHref, phoneLabel, addressLines, officeHours }
- * - `utilityActions`: { id, label, icon, to? , onClick? }[] (bentuk sama dengan SiteHeader)
  */
-export function SiteFooter({ description, linkGroups, contact, utilityActions }) {
+export function SiteFooter({ description, linkGroups, contact }) {
   const currentYear = new Date().getFullYear();
 
   return (
@@ -21,11 +19,6 @@ export function SiteFooter({ description, linkGroups, contact, utilityActions })
           <div className={styles.identity}>
             <Logo />
             <p className={styles.description}>{description}</p>
-            <div className={styles.actions}>
-              {utilityActions.map((action) => (
-                <FooterAction key={action.id} action={action} />
-              ))}
-            </div>
           </div>
 
           {linkGroups.map((group) => (

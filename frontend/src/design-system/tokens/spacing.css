@@ -1,21 +1,29 @@
+/*
+ * Satu skala, kelipatan 8 px (aturan pemilik 2026-12-21). Angka token = kelipatan langkah, bukan piksel:
+ * --space-1 8, --space-2 16, --space-3 24, --space-4 32, --space-5 48, --space-6 64, --space-7 96, --space-8 128.
+ */
 :root {
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
-  --space-9: 6rem;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 3rem;
+  --space-6: 4rem;
+  --space-7: 6rem;
+  --space-8: 8rem;
 
-  /* Jarak antar section berbeda ukuran agar ritme halaman tidak seragam (RHYTHM 3). */
-  --space-section-compact: clamp(3rem, 2rem + 4vw, 5rem);
-  --space-section-roomy: clamp(4rem, 2.5rem + 6vw, 8rem);
+  /* Jarak section (patokan pemilik): 88 px atas, 56 px bawah di desktop; 64 dan 48 px di ponsel. */
+  --space-section-top: clamp(4rem, 3.2rem + 2vw, 5.5rem);
+  --space-section-bottom: clamp(3rem, 2.8rem + 0.6vw, 3.5rem);
+  /* Pita pendek (mitra, CTA): 48 sampai 96 px. */
+  --space-section-compact: clamp(3rem, 2rem + 4vw, 6rem);
 
-  /* Jarak tetap antar bagian di dalam section: judul ke isi, dan antar kelompok isi. */
-  --space-heading-to-content: clamp(2rem, 1.5rem + 2vw, 3rem);
-  --space-stack-tight: var(--space-3);
-  --space-stack-default: var(--space-5);
-  --space-stack-loose: var(--space-7);
+  /* Pengelompokan: 8 px di dalam satu kelompok, 24 px antar kelompok, 48 sampai 64 px judul ke isi. */
+  --space-group-inner: var(--space-1);
+  --space-group: var(--space-3);
+  --space-heading-to-content: clamp(3rem, 2.5rem + 1vw, 4rem);
+
+  /* Padding kartu dan panel: sama di keempat sisi. */
+  --space-card: var(--space-3);
+  --space-card-large: var(--space-4);
 }

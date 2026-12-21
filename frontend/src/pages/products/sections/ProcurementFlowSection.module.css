@@ -1,4 +1,4 @@
 .layout {
   display: grid;
-  gap: var(--space-7);
+  gap: var(--space-5);
 }

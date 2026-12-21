@@ -1,0 +1,40 @@
+/* Rasio 1,586 adalah rasio kartu bank standar (ISO/IEC 7810 ID-1); radius mengikuti sudut kartu asli. */
+.showcase {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+}
+
+.primary {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 88%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.secondary {
+  position: absolute;
+  right: 0;
+  bottom: 4%;
+  width: 52%;
+  height: auto;
+  aspect-ratio: 1.586;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-product);
+}
+
+.detail {
+  position: absolute;
+  bottom: 0;
+  left: 6%;
+  width: 26%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: var(--marker-width) solid var(--color-surface-raised);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-product);
+}

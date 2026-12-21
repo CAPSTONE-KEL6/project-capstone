@@ -10,6 +10,7 @@ import { FormGuideSection } from './sections/FormGuideSection.jsx';
 import { HeroPatternGuideSection } from './sections/HeroPatternGuideSection.jsx';
 import { LayoutGuideSection } from './sections/LayoutGuideSection.jsx';
 import { MotionGuideSection } from './sections/MotionGuideSection.jsx';
+import { NavigationGuideSection } from './sections/NavigationGuideSection.jsx';
 import { ScaleGuideSection } from './sections/ScaleGuideSection.jsx';
 import { TypographyGuideSection } from './sections/TypographyGuideSection.jsx';
 
@@ -18,6 +19,7 @@ const GUIDE_TOPICS = [
   { id: 'tipografi', label: 'Tipografi' },
   { id: 'skala', label: 'Spasi dan elevasi' },
   { id: 'tata-letak', label: 'Tata letak' },
+  { id: 'navigasi', label: 'Navigasi' },
   { id: 'tombol', label: 'Tombol dan tautan' },
   { id: 'form', label: 'Form' },
   { id: 'umpan-balik', label: 'Kartu dan pesan' },
@@ -41,7 +43,7 @@ export function DesignSystemPage() {
             id="judul-design-system"
             headingLevel="h1"
             title="Design System IBB"
-            lead="Panduan visual situs PT Indo Buana Berkah. Halaman hanya merangkai komponen dari frontend/src/design-system; ubah token di folder tokens untuk mengubah seluruh aplikasi."
+            lead="Panduan visual Swiss + rasa Apple: grid 12 kolom, skala jarak 8 px, Inter besar dan tenang, putih dan navy dengan Mantis untuk aksi utama. Halaman hanya merangkai komponen dari frontend/src/design-system."
           />
         </Container>
       </Section>
@@ -54,6 +56,7 @@ export function DesignSystemPage() {
               <TypographyGuideSection />
               <ScaleGuideSection />
               <LayoutGuideSection />
+              <NavigationGuideSection />
               <ActionGuideSection />
               <FormGuideSection />
               <FeedbackGuideSection />

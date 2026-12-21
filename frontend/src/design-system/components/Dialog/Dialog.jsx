@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { X } from '@phosphor-icons/react';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock.js';
 import styles from './Dialog.module.css';
 
 /**
@@ -10,6 +11,7 @@ export function Dialog({ isOpen, onClose, title, description, children }) {
   const dialogRef = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
+  useBodyScrollLock(isOpen);
 
   useEffect(() => {
     const dialog = dialogRef.current;

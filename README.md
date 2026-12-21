@@ -31,9 +31,11 @@ src/
 │   ├── tokens/           Nilai desain: colors, typography, spacing, radius, elevation, z-index, motion (css + js), layout, breakpoints
 │   ├── global-styles/    reset.css dan global.css
 │   ├── animation/        gsapRuntime.js (GSAP + ScrollTrigger terdaftar sekali) dan useScrollAnimation.js
+│   ├── hooks/            useBodyScrollLock.js (kunci scroll saat menu atau dialog terbuka)
 │   ├── components/       Satu folder per komponen: dasar (Button/, TextField/, Card/, ...), tata letak
 │   │                     (Section/, Container/, Grid/, Stack/, SectionHeading/), pola section (HomeHero/,
-│   │                     PageHero/, MediaSplit/, PartnerLogoMarquee/, CallToActionBand/, SiteFooter/, ...),
+│   │                     PageHero/, MediaSplit/, NumberedList/, Accordion/, PartnerLogoMarquee/, CallToActionBand/,
+│   │                     SiteHeader/ (mega menu + kapsul), SiteFooter/, ...),
 │   │                     dan gerak (ScrollReveal/, SplitHeading/, CountUp/, PageTransition/)
 │   ├── index.js          Pintu ekspor semua komponen
 │   └── styles.css        Pintu masuk semua token dan style global

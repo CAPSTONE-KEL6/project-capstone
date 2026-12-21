@@ -9,9 +9,9 @@ const GAP_CLASS_NAMES = {
 };
 
 /**
- * Susunan vertikal dengan jarak dari skala tetap. Jarak di dalam kelompok selalu lebih kecil dari
- * jarak antar kelompok: `tight` (label ke isi), `default` (antar paragraf/elemen), `loose` (antar
- * kelompok), `heading` (judul section ke isinya).
+ * Susunan vertikal dengan jarak dari skala 8 px. Jarak di dalam kelompok selalu lebih kecil dari
+ * jarak antar kelompok: `tight` 8 px (di dalam satu kelompok), `default` 24 px (antar kelompok),
+ * `loose` 48 px (antar blok besar), `heading` 48 sampai 64 px (judul section ke isinya).
  */
 export function Stack({ as: ElementTag = 'div', gap = 'default', align = 'stretch', className, children, ...rest }) {
   return (

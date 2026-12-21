@@ -1,0 +1,43 @@
+.mediaTile {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.media {
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-soft);
+}
+
+.ratioPortrait {
+  aspect-ratio: 4 / 5;
+}
+
+.ratioLandscape {
+  aspect-ratio: 4 / 3;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-snug);
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.mediaTile:hover .title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

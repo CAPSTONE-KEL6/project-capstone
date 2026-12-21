@@ -1,6 +1,6 @@
 .fileField {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .picker {
@@ -8,9 +8,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-2);
   min-height: var(--tap-target-min);
-  padding: var(--space-2);
+  padding: var(--space-1);
   border: 1px dashed var(--color-border-control);
   border-radius: var(--radius-control);
   background-color: var(--color-surface-raised);
@@ -49,9 +49,9 @@
 .pickerButton {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: calc(var(--tap-target-min) - var(--space-3));
-  padding: var(--space-1) var(--space-4);
+  gap: var(--space-1);
+  min-height: calc(var(--tap-target-min) - var(--space-2));
+  padding: var(--space-1) var(--space-2);
   border: 2px solid var(--color-action-outline);
   border-radius: var(--radius-control);
   color: var(--color-action-outline);
@@ -82,8 +82,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-2);
-  padding-left: var(--space-3);
+  gap: var(--space-1);
+  padding-left: var(--space-2);
   border-radius: var(--radius-control);
   background-color: var(--color-action-subtle);
   color: var(--color-brand-navy);

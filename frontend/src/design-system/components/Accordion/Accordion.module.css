@@ -1,0 +1,49 @@
+.accordion {
+  border-top: 1px solid var(--color-border);
+}
+
+.item {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.heading {
+  font-size: var(--font-size-lg);
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-height);
+  padding-block: var(--space-3);
+  border: none;
+  background-color: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  transition: color var(--duration-fast) var(--easing-standard);
+}
+
+.trigger:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Plus dan minus menandai keadaan tertutup dan terbuka. */
+.icon {
+  flex-shrink: 0;
+  font-size: var(--font-size-xl);
+}
+
+.panel {
+  overflow: hidden;
+}
+
+.answer {
+  max-width: var(--measure-text);
+  padding-bottom: var(--space-3);
+  color: var(--color-text-muted);
+}
