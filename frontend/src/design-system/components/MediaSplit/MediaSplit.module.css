@@ -6,5 +6,5 @@
 .text {
   display: grid;
   justify-items: start;
-  gap: var(--space-5);
+  gap: var(--space-3);
 }

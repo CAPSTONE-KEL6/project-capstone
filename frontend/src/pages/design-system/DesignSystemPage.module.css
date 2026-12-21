@@ -2,7 +2,7 @@
 
 .topic {
   scroll-margin-top: var(--sticky-index-top);
-  padding-bottom: var(--space-8);
+  padding-bottom: var(--space-6);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -14,7 +14,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .tokenList {
@@ -27,9 +27,9 @@
 
 .tokenRow {
   display: grid;
-  gap: var(--space-1) var(--space-5);
+  gap: var(--space-1) var(--space-3);
   align-items: center;
-  padding-block: var(--space-3);
+  padding-block: var(--space-2);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -47,7 +47,7 @@
 .swatchGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-  gap: var(--space-5);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -59,26 +59,26 @@
 }
 
 .swatchColor {
-  height: var(--space-9);
-  margin-bottom: var(--space-2);
+  height: var(--space-7);
+  margin-bottom: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
 }
 
 .spaceBar {
-  height: var(--space-3);
+  height: var(--space-2);
   border-radius: var(--radius-tag);
   background-color: var(--color-action);
 }
 
 .radiusSample {
-  width: var(--space-9);
-  height: var(--space-8);
+  width: var(--space-7);
+  height: var(--space-6);
   border: 2px solid var(--color-brand-navy);
 }
 
 .shadowSample {
-  height: var(--space-8);
+  height: var(--space-6);
   border-radius: var(--radius-card);
   background-color: var(--color-surface-raised);
 }
@@ -91,11 +91,11 @@
 }
 
 .previewInset {
-  padding: var(--space-5);
+  padding: var(--space-3);
 }
 
 .gridDemo > * {
-  padding-block: var(--space-4);
+  padding-block: var(--space-2);
   border-radius: var(--radius-tag);
   background-color: var(--color-action-subtle);
   font-size: var(--font-size-sm);
@@ -116,7 +116,7 @@
 }
 
 .toneSample {
-  padding: var(--space-5);
+  padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
 }
@@ -144,7 +144,7 @@
   display: grid;
   place-items: center;
   min-height: var(--partner-logo-box-width);
-  padding: var(--space-5);
+  padding: var(--space-3);
   border-radius: var(--radius-card);
   background-color: var(--color-surface-dark);
   color: var(--color-text-inverse);
@@ -161,4 +161,8 @@
   .tokenRow {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
+}
+
+.partnerTile {
+  width: 100%;
 }

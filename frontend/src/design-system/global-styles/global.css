@@ -1,6 +1,8 @@
 html {
+  /* Diisi useBodyScrollLock saat scroll dikunci, agar isi tidak bergeser selebar scrollbar. */
+  padding-right: var(--scrollbar-compensation, 0);
   scroll-behavior: smooth;
-  scroll-padding-top: var(--header-height-compact);
+  scroll-padding-top: calc(var(--header-height-capsule) + var(--header-capsule-offset) + var(--space-2));
   -webkit-text-size-adjust: 100%;
 }
 
@@ -87,6 +89,8 @@ button:disabled,
 
 @media (prefers-reduced-motion: reduce) {
   html {
+  /* Diisi useBodyScrollLock saat scroll dikunci, agar isi tidak bergeser selebar scrollbar. */
+  padding-right: var(--scrollbar-compensation, 0);
     scroll-behavior: auto;
   }
 

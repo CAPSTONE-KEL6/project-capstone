@@ -36,6 +36,21 @@ export const heroContent = {
   lead: 'Dari pengembangan perangkat lunak hingga penyediaan perangkat teknologi, IBB membantu organisasi menemukan solusi yang sesuai dengan kebutuhan operasional dan tujuan bisnis.',
   tagline: 'Teknologi yang relevan. Solusi yang tepat guna.',
   focusAreas: ['Software', 'Infrastruktur IT', 'IoT', 'Produk teknologi'],
+  showcase: {
+    primary: { src: '/images/products/tapcash-card.jpg', width: 1920, height: 1080, alt: 'Kartu TapCash BNI' },
+    secondary: {
+      src: '/images/products/mandiri-emoney-card-cutout.jpg',
+      width: 400,
+      height: 252,
+      alt: 'Kartu Mandiri e-Money',
+    },
+    detail: {
+      src: '/images/products/emoney-chip-detail.jpg',
+      width: 320,
+      height: 320,
+      alt: 'Chip pada kartu uang elektronik',
+    },
+  },
   image: {
     src: '/images/hero/jakarta-night-aerial.webp',
     width: 1600,
@@ -71,19 +86,21 @@ export const closingCallToAction = {
 
 /*
  * Mitra yang disebut pemilik perusahaan pada wawancara 5 Oktober 2026 (proposal Tabel 10).
- * Logo diambil dari situs resmi masing-masing atas persetujuan pemilik (sumber di
- * docs/design-references/photo-credits.md). M-Pro belum punya logo karena situs resminya belum pasti.
+ * Logo hanya milik perusahaan itu sendiri, dari situs resminya (sumber di
+ * docs/design-references/photo-credits.md). Cardsindo tidak memakai logo karena header situs resminya
+ * menampilkan merek Peruri Smart Card (perusahaan induk), jadi namanya tampil sebagai teks.
+ * Logo M-Pro sementara memakai logo PT Maha Properti Indonesia Tbk atas arahan user (perlu konfirmasi).
  */
 export const partners = [
   {
     name: 'PT PNRI',
-    logo: { src: '/images/partners/pnri.png', width: 250, height: 43 },
+    logo: { src: '/images/partners/pnri.png', width: 66, height: 43 },
   },
+  { name: 'PT Cardsindo Tiga Perkasa' },
   {
-    name: 'PT Carsindo Tiga Perkasa',
-    logo: { src: '/images/partners/cardsindo-tiga-perkasa.png', width: 360, height: 196 },
+    name: 'M-Pro',
+    logo: { src: '/images/partners/maha-properti.png', width: 640, height: 117 },
   },
-  { name: 'M-Pro' },
   {
     name: 'PT Pura Barutama',
     logo: { src: '/images/partners/pura-group.png', width: 666, height: 108 },

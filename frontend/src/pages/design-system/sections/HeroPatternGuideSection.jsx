@@ -1,20 +1,17 @@
 import {
   Button,
   CallToActionBand,
-  FloatingCardStack,
   HomeHero,
   PageHero,
+  ProductShowcase,
   SectionHeading,
   Stack,
 } from '../../../design-system/index.js';
 import { closingCallToAction, heroContent } from '../../../content/companyProfile.js';
-import { products } from '../../../content/productCatalog.js';
 import { servicesPageContent } from '../../../content/serviceCatalog.js';
 import { inquiryCallToAction, pagePaths } from '../../../content/siteNavigation.js';
 import { GuideExampleLabel } from '../GuideExampleLabel.jsx';
 import styles from '../DesignSystemPage.module.css';
-
-const [tapCash, mandiriEmoney] = products;
 
 /* Pola pembuka dan penutup halaman. Di sini judulnya h3 agar halaman katalog tetap punya satu h1. */
 export function HeroPatternGuideSection() {
@@ -27,29 +24,26 @@ export function HeroPatternGuideSection() {
           lead="Setiap halaman dibuka satu hero dan ditutup pita CTA lalu footer. HomeHero hanya di beranda; halaman lain memakai PageHero yang lebih pendek."
         />
         <GuideExampleLabel
-          name="HomeHero + FloatingCardStack"
-          rule="Foto penuh, judul per kata, satu aksi utama + satu sekunder, visual produk di kanan, tagline di bawah."
+          name="HomeHero + ProductShowcase"
+          rule="Split asimetris setinggi layar: judul asli naik per baris, satu kalimat pendek, satu tombol utama + satu sekunder di kiri; ProductShowcase (kartu TapCash, Mandiri e-Money, chip) di kanan sebagai satu momen berwarna."
         />
         <div className={styles.previewFrame}>
           <HomeHero
             id="contoh-home-hero"
             headingLevel="h3"
             title={heroContent.title}
-            lead={heroContent.lead}
-            image={heroContent.image}
-            tagline={heroContent.tagline}
-            focusAreas={heroContent.focusAreas}
+            lead={heroContent.tagline}
+            visual={<ProductShowcase {...heroContent.showcase} />}
             actions={
               <>
-                <Button variant="accent" size="lg" to={inquiryCallToAction.to}>
+                <Button size="lg" to={inquiryCallToAction.to}>
                   {inquiryCallToAction.label}
                 </Button>
-                <Button variant="secondary-inverse" size="lg" to={pagePaths.services}>
+                <Button variant="secondary" size="lg" to={pagePaths.services}>
                   Lihat Layanan
                 </Button>
               </>
             }
-            visual={<FloatingCardStack backImage={mandiriEmoney.image} frontImage={tapCash.image} />}
           />
         </div>
         <GuideExampleLabel name="PageHero" rule="Breadcrumb, judul, satu kalimat pengantar di atas foto parallax." />

@@ -1,29 +1,39 @@
 :root {
-  /* Lebar isi 1200 px seperti situs korporat referensi; semua section memakai container yang sama. */
-  --container-width-default: 75rem;
+  /* Satu margin: semua konten berdiri di garis tepi container yang sama (1200 px, grid 12 kolom). */
+  --container-width-default: 80rem;
   --container-width-narrow: 46rem;
-  --container-gutter: clamp(1rem, 4vw, 2.5rem);
+  /* Gutter 16 px di ponsel sampai 80 px di layar 1440 px (patokan pemilik). */
+  --container-gutter: clamp(1rem, 5.5vw, 5rem);
 
-  /* Grid 12 kolom: dipakai lewat preset komponen Grid, bukan ditulis ulang di halaman. */
   --grid-columns: 12;
   --grid-gap: clamp(1rem, 0.5rem + 2vw, 2rem);
 
-  --header-height: 4.5rem;
-  --header-height-compact: 3.75rem;
-  --hero-min-height: min(48rem, 100svh);
+  /* Ruang jempol: tombol dan field minimal 48 px, tombol besar 56 px, tombol navbar 44 px; jarak antar tombol 8 px. */
+  --control-height: 3rem;
+  --control-height-large: 3.5rem;
+  --control-height-compact: 2.75rem;
+  /* Navbar ringkas (acuan pemilik): tautan dan tombol pil setinggi 40 px. */
+  --control-height-nav: 2.5rem;
+  --control-gap: var(--space-1);
+  --tap-target-min: 44px;
+
+  /* Header penuh di puncak halaman, lalu kapsul mengambang saat di-scroll. */
+  --header-height: 4rem;
+  --header-height-capsule: 3.5rem;
+  --header-capsule-width: 60rem;
+  --mega-menu-width: 40rem;
+  --header-capsule-offset: var(--space-2);
+  --mega-menu-featured-image-height: 8rem;
   --page-hero-min-height: min(32rem, 80svh);
   --dialog-width: 34rem;
-  --tap-target-min: 44px;
   --textarea-min-height: 9rem;
   --checkbox-size: 1.25rem;
-  --button-height-large: 3.25rem;
-  --logo-mark-size: 2.75rem;
   --feature-media-min-height: 22rem;
-  --marquee-gap: clamp(1rem, 3vw, 2rem);
+  --gallery-item-width: clamp(16rem, 28vw, 24rem);
   --partner-logo-box-width: 16rem;
   --partner-logo-box-height: 7rem;
   --partner-logo-max-height: 4.5rem;
-  --accent-rule-width: 4rem;
-  --accent-rule-height: 4px;
-  --sticky-index-top: calc(var(--header-height-compact) + var(--space-6));
+  --marker-width: 4px;
+  --logo-mark-size-header: 2rem;
+  --sticky-index-top: calc(var(--header-height) + var(--space-3));
 }

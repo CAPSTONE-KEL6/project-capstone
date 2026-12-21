@@ -1,0 +1,31 @@
+/* Section dipin di bawah header; padding atas memberi ruang untuk header kapsul. */
+.gallery {
+  display: grid;
+  align-content: center;
+  gap: var(--space-heading-to-content);
+  min-height: 100svh;
+  padding-block: calc(var(--header-height) + var(--space-3)) var(--space-section-bottom);
+  overflow: hidden;
+}
+
+.viewport {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track {
+  display: flex;
+  gap: var(--grid-gap);
+  width: max-content;
+  margin: 0;
+  /* Ubin pertama sejajar dengan tepi kiri container halaman. */
+  padding-inline: max(var(--container-gutter), (100% - var(--container-width-default)) / 2);
+  list-style: none;
+}
+
+.track > li {
+  width: var(--gallery-item-width);
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}

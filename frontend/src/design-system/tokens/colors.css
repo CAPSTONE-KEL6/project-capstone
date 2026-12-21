@@ -32,6 +32,15 @@
   --color-paper-alpha-24: rgb(246 247 237 / 0.24);
   --color-navy-alpha-55: rgb(0 31 63 / 0.55);
   --color-dialog-backdrop: rgb(0 31 63 / 0.6);
+  /* Lapisan di bawah mega menu dan menu ponsel: navy tipis agar halaman terasa nonaktif tanpa gelap. */
+  --color-menu-backdrop: rgb(0 31 63 / 0.2);
+  /* Latar pil tautan navbar yang aktif atau disorot: abu kebiruan sangat tipis. */
+  --color-nav-hover: rgb(0 31 63 / 0.06);
+  --color-nav-hover-on-dark: rgb(246 247 237 / 0.14);
+
+  /* Kaca header kapsul: putih 86% di atas blur, sehingga teks navy tetap lolos kontras di atas foto gelap. */
+  --color-glass: rgb(255 255 255 / 0.86);
+  --color-glass-border: rgb(0 31 63 / 0.08);
 
   /* Status: tambahan di luar palet, menunggu persetujuan (DESIGN.md bagian 11). */
   --color-status-danger: #b42318;
@@ -67,7 +76,6 @@
   --color-link: var(--color-brand-navy);
   --color-focus-ring: var(--color-brand-blue);
   --color-border-on-dark: var(--color-paper-alpha-24);
-  --color-surface-on-dark: var(--color-navy-alpha-55);
   --color-hover-on-dark: var(--color-paper-alpha-12);
   --color-active-on-dark: var(--color-paper-alpha-20);
   --color-disabled-surface: var(--color-neutral-200);
@@ -85,7 +93,4 @@
     rgb(0 31 63 / 0.86) 0%,
     var(--color-brand-navy) 75%
   );
-
-  /* Masker tepi marquee: nama mitra muncul dan hilang perlahan di kedua sisi, bukan terpotong tajam. */
-  --mask-fade-edges: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
 }

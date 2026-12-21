@@ -4,15 +4,15 @@
 }
 
 .gapTight {
-  gap: var(--space-stack-tight);
+  gap: var(--space-group-inner);
 }
 
 .gapDefault {
-  gap: var(--space-stack-default);
+  gap: var(--space-group);
 }
 
 .gapLoose {
-  gap: var(--space-stack-loose);
+  gap: var(--space-5);
 }
 
 .gapHeading {

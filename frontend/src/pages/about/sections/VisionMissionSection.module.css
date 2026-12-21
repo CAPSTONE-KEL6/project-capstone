@@ -1,18 +1,18 @@
 .layout {
   display: grid;
-  gap: var(--space-7);
+  gap: var(--space-5);
 }
 
 .principles {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
   margin: 0;
 }
 
 .principle {
   display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
+  gap: var(--space-2);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 }
 
@@ -33,7 +33,7 @@
 .collaboration {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-1) var(--space-2);
   color: var(--color-text-muted);
 }
 
@@ -45,6 +45,6 @@
 @media (--viewport-md) {
   .principles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-7);
+    gap: var(--space-5);
   }
 }

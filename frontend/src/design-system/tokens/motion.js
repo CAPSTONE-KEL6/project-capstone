@@ -11,39 +11,45 @@ export const DURATION_SECONDS = {
   reveal: 0.9,
   heading: 1.1,
   count: 1.6,
-  draw: 1.2,
+  imageReveal: 1.2,
 };
 
 export const EASING = {
-  standard: [0.2, 0, 0, 1],
+  standard: [0.16, 1, 0.3, 1],
   emphasized: [0.16, 1, 0.3, 1],
 };
 
 /* Nama kurva GSAP yang setara dengan EASING di atas. */
 export const GSAP_EASE = {
-  standard: 'power2.out',
+  standard: 'expo.out',
   emphasized: 'expo.out',
   scrub: 'none',
 };
 
 export const REVEAL_OFFSET_PX = 24;
 export const STAGGER_SECONDS = 0.08;
-export const WORD_STAGGER_SECONDS = 0.05;
+/* Jeda antar baris judul yang naik dari balik garis dasar. */
+export const LINE_STAGGER_SECONDS = 0.12;
 
 /* Titik mulai animasi scroll: saat tepi atas elemen melewati 88% tinggi layar. */
 export const SCROLL_TRIGGER_START = 'top 88%';
 
-export const TILT_MAX_DEGREES = 6;
-/* Redaman tinggi agar kartu kembali tenang tanpa memantul. */
-export const TILT_SPRING = { stiffness: 140, damping: 28, mass: 0.8 };
-export const TILT_PERSPECTIVE_PX = 900;
-
 /* Persentase geser foto parallax terhadap tingginya sendiri. */
-export const PARALLAX_SHIFT_PERCENT = 10;
+export const PARALLAX_SHIFT_PERCENT = 4;
 
-/* Hero beranda memudar dan naik pelan saat halaman di-scroll menjauhinya. */
-export const HERO_SCROLL_AWAY = { opacity: 0.2, yPercent: -12 };
+/* Gambar terbuka dari bawah sambil mengecil dari 112% ke ukuran asli. */
+export const IMAGE_REVEAL_SCALE = 1.12;
+/* Foto lebar membesar dari 90% ke 100% mengikuti scroll. */
+export const SCROLL_SCALE_FROM = 0.9;
+/* Galeri ter-pin mengikuti scroll dengan sedikit penghalusan (detik) agar geser terasa lembut. */
+export const GALLERY_SCRUB_SECONDS = 0.6;
 
 export const PAGE_TRANSITION_OFFSET_PX = 16;
 
-export const HEADER_SCROLL_THRESHOLD_PX = 24;
+/* Header menyusut menjadi kapsul sepanjang 160 px scroll pertama; warna teks berganti di tengahnya. */
+export const HEADER_CAPSULE_SCROLL_RANGE_PX = 160;
+export const HEADER_CONDENSED_THRESHOLD_PX = 80;
+
+/* Mega menu: jeda sebelum menutup agar tidak berkedip saat kursor berpindah dari tombol ke panel. */
+export const MEGA_MENU_CLOSE_DELAY_MS = 160;
+export const MEGA_MENU_OFFSET_PX = 8;

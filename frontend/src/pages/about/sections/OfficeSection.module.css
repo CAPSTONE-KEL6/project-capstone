@@ -1,10 +1,10 @@
 .layout {
   display: grid;
-  gap: var(--space-7);
+  gap: var(--space-5);
 }
 
 .details {
-  padding: var(--space-5);
+  padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background-color: var(--color-surface-raised);
@@ -12,7 +12,7 @@
 
 @media (--viewport-md) {
   .details {
-    padding: var(--space-6);
+    padding: var(--space-4);
   }
 }
 
@@ -20,6 +20,6 @@
   .layout {
     grid-template-columns: 1fr 1fr;
     align-items: start;
-    gap: var(--space-8);
+    gap: var(--space-6);
   }
 }
