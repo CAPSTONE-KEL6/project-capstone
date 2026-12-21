@@ -3,10 +3,10 @@
 // Memakai database PostgreSQL sementara (dibuat lalu dihapus) di server yang sama dengan DATABASE_URL.
 const os = require('os'), path = require('path'), fs = require('fs'), assert = require('assert'), crypto = require('crypto');
 const { Client } = require('pg');
+const bcrypt = require('bcryptjs');
 try { process.loadEnvFile(path.join(__dirname, '..', '.env')); } catch {}
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ibb-test-'));
 process.env.INQUIRY_RATE_LIMIT = '100';
-process.env.ADMIN_EMAIL = 'mgr@uji.local'; process.env.ADMIN_PASSWORD = 'password-manajer-uji';
 const baseUrl = new URL(process.env.DATABASE_URL || 'postgres://postgres@localhost:5432/ibb');
 const testDb = 'ibb_test_' + crypto.randomBytes(4).toString('hex');
 const adminUrl = new URL(baseUrl); adminUrl.pathname = '/postgres';
@@ -32,11 +32,12 @@ const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', 
   let failed = false;
   try {
     await app.init();
+    await db.query('insert into users(nama,email,password_hash,peran) values($1,$2,$3,$4)', ['Manajer Uji', 'mgr@uji.local', bcrypt.hashSync('password-manajer-uji', 10), 'manajer']);
     srv = app.listen(0); base = 'http://127.0.0.1:' + srv.address().port;
     console.log('Database');
     assert.equal(await count('select count(*) c from schema_migrations'), fs.readdirSync(path.join(__dirname, '../db/migrations')).length); ok('semua migrasi terpasang di ' + testDb);
     assert.equal(await count('select count(*) c from service_categories where aktif'), 9); ok('kategori layanan dari tabel service_categories');
-    assert.equal(await count("select count(*) c from users where peran='manajer'"), 1); ok('akun manajer pertama dibuat (password di-hash bcrypt)');
+    assert.equal(await count("select count(*) c from users where peran='manajer'"), 1); ok('akun manajer uji dibuat (password di-hash bcrypt)');
     assert.match((await db.one('select password_hash h from users limit 1')).h, /^\$2[aby]\$10\$/); ok('hash password berformat bcrypt');
 
     console.log('Keamanan dasar');
@@ -67,6 +68,8 @@ const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', 
     assert.equal((await call('POST', '/api/login', { email: 'mgr@uji.local', password: 'salah' })).s, 401); ok('password salah ditolak');
     const lg = await call('POST', '/api/login', { email: 'mgr@uji.local', password: 'password-manajer-uji' }); assert.equal(lg.s, 200);
     const A = lg.c; assert.ok(/sid=/.test(A)); assert.ok(/HttpOnly/i.test(lg.h.get('set-cookie'))); ok('login manajer berhasil, cookie HttpOnly');
+    const sp = await call('GET', '/api/staff-path', null, A); assert.equal(sp.s, 200); assert.match(sp.j.path, /^\/[A-Za-z0-9_-]{8,120}$/); ok('path staf khusus dikembalikan sesuai peran');
+    assert.equal((await call('GET', '/api/staff-path')).s, 401); ok('path staf tidak bisa diakses tanpa login');
 
     console.log('CRM sebagai manajer');
     let S = (await call('GET', '/api/state', null, A)).j; const lead = S.leads[0];

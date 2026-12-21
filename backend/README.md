@@ -21,20 +21,24 @@ npm start
 Migrasi juga bisa dijalankan terpisah dengan `npm run db:migrate`. Migrasi yang sudah jalan dicatat di tabel
 `schema_migrations` dan tidak diulang. Rincian tabel ada di [`../docs/DATABASE.md`](../docs/DATABASE.md).
 
-Buka `http://localhost:3000`. CRM ada di tautan **Login Staf (CRM)** pada footer, atau `http://localhost:3000/#crm`.
+Buka `http://localhost:3000`. CRM dibuka lewat path rahasia per peran yang diatur di `.env`
+(`STAFF_PATH_ADMIN`, `STAFF_PATH_MANAJER`, `STAFF_PATH_PIC`). Tautan lama **Login Staf (CRM)** dan `#crm`
+tetap ada, lalu dialihkan ke path milik peran yang sedang login. Jangan bagikan path ini.
 
-### Akun untuk masuk
+### Akun dummy untuk masuk
 
-Tidak ada akun bawaan dengan password tetap. Password tidak pernah ditulis di repo; tiap orang membuat akunnya sendiri.
+Jalankan `npm run seed:demo` sekali pada database kosong. Akun dan passwordnya tetap, disimpan ter-hash bcrypt di tabel `users` (tidak dicetak di terminal).
 
-| Cara | Akun yang dibuat | Password |
-|---|---|---|
-| Jalankan `npm start` pertama kali (database tanpa pengguna) | 1 manajer: email dari `ADMIN_EMAIL` (bawaan `manajer@indobuanaberkah.local`) | Dari `ADMIN_PASSWORD`; bila kosong, password acak **dicetak sekali di terminal** |
-| `npm run seed:demo` (database kosong, hanya untuk percobaan) | Owner `admin@indobuanaberkah.local`, Manajer `manajer@contoh.local`, PIC `rina@contoh.local` dan `dimas@contoh.local`, plus 10 contoh prospek (`npm run seed:extra` menambah 15 lagi) |
-| `psql "$DATABASE_URL" -v pw_owner='...' -v pw_manajer='...' -v pw_pic='...' -f db/seeds/akun-demo.sql` | Owner, Manajer, dan dua PIC berdomain `@indobuanaberkah.local`, tanpa prospek. Password di-hash bcrypt oleh `pgcrypto` | Sesuai yang Anda ketik di perintah (tidak tersimpan di repo) | Acak, **dicetak di terminal** saat perintah dijalankan; catat saat itu juga |
-| `npm run user:add -- "Nama" email@perusahaan.co.id pic "password-minimal-10"` | Satu pengguna dengan peran `admin` (Owner), `manajer`, atau `pic` | Sesuai yang Anda ketik |
+| Peran | Email | Password | Halaman setelah login |
+|---|---|---|---|
+| Admin (Owner) | `admin@gmail.com` | `adminibb123` | `STAFF_PATH_ADMIN` |
+| Manajer | `manajer@gmail.com` | `manajeribb123` | `STAFF_PATH_MANAJER` |
+| PIC | `pic@gmail.com` | `picibb123` | `STAFF_PATH_PIC` |
+| PIC | `pic2@gmail.com` | `picibb123` | `STAFF_PATH_PIC` |
 
-Lupa password lokal? Buat akun manajer baru dengan `npm run user:add`, atau hapus dan buat ulang database (`dropdb ibb && createdb ibb`, seluruh data ikut terhapus).
+`seed:demo` juga mengisi 10 prospek contoh; `npm run seed:extra` menambah 15 lagi.
+Alternatif tanpa prospek: `psql "$DATABASE_URL" -f db/seeds/akun-demo.sql` memakai akun dan password yang sama.
+Tambah akun lain lewat CRM (Pengaturan) atau `npm run user:add -- "Nama" email@perusahaan.co.id pic "password-minimal-10"`.
 
 ## 2. Pengguna dan peran
 | Peran | Hak akses |
@@ -59,9 +63,6 @@ PG_POOL_MAX=10
 PGSSL=
 # Lokasi dokumen unggahan
 DATA_DIR=./data
-# Akun manajer pertama, dibuat sekali saat belum ada pengguna
-ADMIN_EMAIL=manajer@indobuanaberkah.local
-ADMIN_PASSWORD=
 # Alamat situs React pada email konfirmasi (tautan cek status: PUBLIC_URL/?tiket=...#cek-status)
 PUBLIC_URL=http://localhost:5173
 # Batas inquiry per alamat IP per jam
@@ -70,27 +71,35 @@ INQUIRY_RATE_LIMIT=10
 TZ=Asia/Jakarta
 # Isi 1 bila server di belakang proxy HTTPS (Nginx, Cloudflare)
 TRUST_PROXY=
+# Path rahasia halaman staf; kosongkan untuk dibuat acak saat server pertama jalan
+STAFF_PATH_ADMIN=
+STAFF_PATH_MANAJER=
+STAFF_PATH_PIC=
 # Email (SMTP). Bila SMTP_HOST kosong, email hanya dicatat di tabel outbox
-SMTP_HOST=
+# Gmail: aktifkan 2FA lalu buat Google App Password (16 karakter), pakai itu sebagai SMTP_PASS
+SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_SECURE=false
-SMTP_USER=
+SMTP_USER=akun@gmail.com
 SMTP_PASS=
-MAIL_FROM="PT Indo Buana Berkah <noreply@indobuanaberkah.com>"
+MAIL_FROM="PT Indo Buana Berkah <akun@gmail.com>"
+MAIL_REPLY_TO=pondok.tirani@gmail.com
 # Email staf yang diberi tahu tiap ada inquiry baru (opsional)
 ADMIN_NOTIFY=
 ```
 
 Server, migrasi, skrip, dan tes membaca `backend/.env` otomatis bila ada (contoh singkat di `.env.example`).
 Variabel yang sudah diset di environment tidak ditimpa. Yang penting:
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`: **tanpa SMTP, email tidak terkirim**; isinya hanya dicatat di tabel `outbox`.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`: **tanpa SMTP, email tidak terkirim**; isinya hanya dicatat di tabel `outbox`. Untuk Gmail, `SMTP_PASS` harus Google App Password, bukan password akun. `MAIL_FROM` sebaiknya alamat Gmail yang sama dengan `SMTP_USER` (atau alias yang sudah diverifikasi di Gmail). Restart backend setelah mengubah `.env`.
+- `STAFF_PATH_ADMIN`, `STAFF_PATH_MANAJER`, `STAFF_PATH_PIC`: path rahasia halaman CRM per peran. Format `/...` (8–120 karakter `A-Za-z0-9_-`). Bila kosong, server membuat token acak dan mencetaknya; simpan ke `.env` agar tidak berubah saat restart. `/api/staff-path` hanya mengembalikan path milik peran yang sedang login.
 - `DATABASE_URL`: alamat database PostgreSQL. Bawaan `postgres://postgres@localhost:5432/ibb`.
 - `PUBLIC_URL`: alamat situs React pada email konfirmasi. Tautan di email membuka dialog Cek Status dengan nomor tiket terisi; kode akses tetap diketik pelanggan.
+- `MAIL_REPLY_TO`: alamat yang dipakai sebagai `Reply-To` saat pelanggan membalas email notifikasi.
 - `ADMIN_NOTIFY`: email staf yang diberi tahu tiap ada inquiry baru.
 - `DATA_DIR`: lokasi dokumen unggahan (default `./data`). Datanya sendiri ada di PostgreSQL.
 
 ## 4. Data contoh (opsional)
-Hanya untuk percobaan, pada basis data kosong: `npm run seed:demo`. Password akun contoh dicetak di konsol.
+Hanya untuk percobaan, pada basis data kosong: `npm run seed:demo` (akun dummy dengan password tetap seperti tabel di atas).
 **Jangan jalankan pada data sebenarnya.**
 
 ## 5. Pengujian
@@ -101,7 +110,7 @@ Hanya untuk percobaan, pada basis data kosong: `npm run seed:demo`. Password aku
 2. Set `NODE_ENV=production` dan `TRUST_PROXY=1` (cookie sesi menjadi `Secure`, alamat IP pengunjung dibaca dari proxy).
 3. Jalankan dengan pengelola proses, misalnya `pm2 start server.js --name ibb-web` atau layanan systemd.
 4. **Cadangkan database** secara berkala (`pg_dump -Fc ibb > ibb-$(date +%F).dump`) beserta folder `data/uploads/`.
-5. Isi SMTP dan ganti password manajer awal.
+5. Isi SMTP dan ganti password akun dummy sebelum dipakai.
 
 ## 7. Keamanan yang sudah ada
 Password di-hash (bcrypt); sesi cookie `HttpOnly` dan `SameSite=Lax` dengan masa berlaku 8 jam; login dikunci setelah 5 kegagalan;

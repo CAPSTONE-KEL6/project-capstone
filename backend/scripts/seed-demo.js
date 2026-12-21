@@ -1,27 +1,36 @@
 'use strict';
 // Mengisi data contoh agar dashboard terlihat hidup. JANGAN dijalankan pada data produksi.
-// Membuat akun Owner, Manajer, 2 PIC (password acak dicetak di terminal) dan 10 prospek contoh.
-const bcrypt = require('bcryptjs'), crypto = require('crypto');
+// Membuat akun Owner, Manajer, 2 PIC (password tetap di database) dan 10 prospek contoh.
+const bcrypt = require('bcryptjs');
 const L = require('../lib');
 const { createInquiry, ST, ts } = L;
 const { one, query, migrate, pool } = L.db;
 
 (async () => {
   await migrate();
-  if ((await one('select count(*) c from inquiries')).c > 0) { console.error('Basis data sudah berisi inquiry. Hentikan.'); process.exit(1); }
-  const pw = () => crypto.randomBytes(8).toString('base64url');
-  const addUser = async (nama, email, peran) => {
-    const p = pw();
+  const adaProspek = (await one('select count(*) c from inquiries')).c > 0;
+  const akun = [
+    ['Owner IBB', 'admin@gmail.com', 'admin', 'adminibb123'],
+    ['Manajer IBB', 'manajer@gmail.com', 'manajer', 'manajeribb123'],
+    ['PIC 1', 'pic@gmail.com', 'pic', 'picibb123'],
+    ['PIC 2', 'pic2@gmail.com', 'pic', 'picibb123'],
+  ];
+  const ids = {};
+  for (const [nama, email, peran, password] of akun) {
     const r = await one(`insert into users(nama,email,password_hash,peran) values($1,$2,$3,$4)
-      on conflict(email) do nothing returning id`, [nama, email, bcrypt.hashSync(p, 10), peran]);
-    if (r) console.log(`${peran.padEnd(7)} ${email} / ${p}`);
-    else console.log(`${peran.padEnd(7)} ${email} (sudah ada, password tidak diubah)`);
-    return r ? r.id : (await one('select id from users where email=$1', [email])).id;
-  };
-  await addUser('Owner IBB', 'admin@indobuanaberkah.local', 'admin');
-  await addUser('Manajer', 'manajer@contoh.local', 'manajer');
-  const pics = [];
-  for (const [n, e] of [['Rina', 'rina@contoh.local'], ['Dimas', 'dimas@contoh.local']]) pics.push({ id: await addUser(n, e, 'pic'), n });
+      on conflict(email) do update set nama=excluded.nama, password_hash=excluded.password_hash, peran=excluded.peran, aktif=true returning id`,
+      [nama, email, bcrypt.hashSync(password, 10), peran]);
+    ids[email] = r.id;
+  }
+  const pics = [
+    { id: ids['pic@gmail.com'], n: 'PIC 1' },
+    { id: ids['pic2@gmail.com'], n: 'PIC 2' },
+  ];
+  if (adaProspek) {
+    console.log('Akun dummy diperbarui. Prospek contoh tidak ditambah karena database sudah berisi inquiry.');
+    await pool.end();
+    return;
+  }
 
   const DAY = 864e5, HR = 36e5, now = Date.now(), LONG = 'Kebutuhan sistem terintegrasi untuk kantor pusat dan seluruh cabang dengan target implementasi yang jelas dan jadwal bertahap, termasuk pelatihan pengguna dan dukungan setelah serah terima.';
   const R = [['PT Pupuk Contoh', 'BUMN', 'Pengembangan Perangkat Lunak', 'Dalam 1 bulan', 'Di atas Rp500 juta', 1, 3, 3, 0, 'Email'], ['PT Kartu Nusantara', 'Swasta', 'Kartu dan Chip Uang Elektronik', '1 sampai 3 bulan', 'Di atas Rp500 juta', 1, 9, 4, 1, 'WhatsApp'], ['BUMN Energi Contoh', 'BUMN', 'IT Professional Staffing', 'Dalam 1 bulan', 'Di atas Rp500 juta', 1, 14, 4, 0, 'Email'], ['PT Retail Contoh', 'Swasta', 'Pengadaan Hardware & Software', '1 sampai 3 bulan', 'Rp100 juta sampai Rp500 juta', 1, 16, 2, 1, 'Formulir web'], ['BUMD Air Contoh', 'BUMD', 'Solusi IoT', '1 sampai 3 bulan', '', 1, 21, 4, 0, 'Telepon'], ['PT Manufaktur Contoh', 'Swasta', 'Networking & Security', '1 sampai 3 bulan', 'Rp100 juta sampai Rp500 juta', 1, 37, 3, 0, 'Referral'], ['BUMD Energi Contoh', 'BUMD', 'IT Infrastructure', 'Lebih dari 3 bulan', 'Di bawah Rp100 juta', 0, 44, 4, 0, 'Email'], ['PT Distribusi Contoh', 'Swasta', 'Produk Prabayar', '1 sampai 3 bulan', 'Di bawah Rp100 juta', 0, 52, 4, 1, 'WhatsApp'], ['BUMN Perbankan Contoh', 'BUMN', 'Pengembangan Perangkat Lunak', 'Dalam 1 bulan', 'Di atas Rp500 juta', 1, 0.3, 0, null, 'Formulir web'], ['PT Properti Contoh', 'Swasta', 'Solusi IoT', '1 sampai 3 bulan', '', 0, 1.2, 0, null, 'WhatsApp']];
@@ -41,6 +50,6 @@ const { one, query, migrate, pool } = L.db;
     }
     await query('update leads set tahapan=$1 where id=$2', [cur, x.leadId]);
   }
-  console.log('Data contoh dimuat (' + R.length + ' prospek). Catat password di atas sekarang.');
+  console.log('Data contoh dimuat (' + R.length + ' prospek dan ' + akun.length + ' akun dummy).');
   await pool.end();
 })().catch((e) => { console.error('Gagal:', e.message); process.exit(1); });

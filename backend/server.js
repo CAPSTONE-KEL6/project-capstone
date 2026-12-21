@@ -16,18 +16,17 @@ const PROD = process.env.NODE_ENV === 'production';
 const PORT = process.env.PORT || 3000;
 const UPLOADS = path.join(L.DATA, 'uploads');
 const INQUIRY_LIMIT = Number(process.env.INQUIRY_RATE_LIMIT) || 10; // inquiry per jam per IP
+const HOME_URL = process.env.PUBLIC_URL || '/';
+const STAFF_PATHS = {};
+for (const [peran, env] of Object.entries({ admin: 'STAFF_PATH_ADMIN', manajer: 'STAFF_PATH_MANAJER', pic: 'STAFF_PATH_PIC' })) {
+  const p = String(process.env[env] || '');
+  STAFF_PATHS[peran] = /^\/[A-Za-z0-9_-]{8,120}$/.test(p) ? p : '/s-' + crypto.randomBytes(18).toString('base64url');
+  if (!p) console.log(`STAFF_PATH_${peran.toUpperCase()}=${STAFF_PATHS[peran]} (tambahkan ke .env agar tidak berubah saat restart)`);
+}
 
-// ---------- persiapan database: migrasi skema + akun pertama ----------
-// Peran yang mengelola CRM (pengguna, pengaturan, penugasan PIC) adalah manajer;
-// admin adalah Owner dengan akses pantau. Karena itu akun pertama dibuat sebagai manajer.
+// ---------- persiapan database: migrasi skema ----------
 async function init() {
   await migrate();
-  if (!(await one('select 1 from users limit 1'))) {
-    const email = (process.env.ADMIN_EMAIL || 'manajer@indobuanaberkah.local').toLowerCase();
-    const pw = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
-    await query('insert into users(nama,email,password_hash,peran) values($1,$2,$3,$4)', ['Manajer', email, bcrypt.hashSync(pw, 10), 'manajer']);
-    console.log('\n=== AKUN MANAJER PERTAMA DIBUAT ===\nEmail   : ' + email + '\nPassword: ' + pw + '\nSimpan password ini lalu segera ganti/buat pengguna baru.\n');
-  }
 }
 
 // ---------- header keamanan ----------
@@ -151,6 +150,7 @@ app.post('/api/logout', auth(), async (req, res) => {
   res.setHeader('Set-Cookie', 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'); res.json({ ok: true });
 });
 app.get('/api/me', auth(), (req, res) => res.json(req.user));
+app.get('/api/staff-path', auth(), (req, res) => res.json({ path: STAFF_PATHS[req.user.peran] }));
 
 // ---------- CRM ----------
 // admin = Owner (pantau, hanya baca); manajer = kelola semua; pic = hanya prospek miliknya
@@ -305,7 +305,15 @@ app.post('/api/users/:id/toggle', auth('manajer'), async (req, res) => {
   res.json({ ok: true });
 });
 
-// ---------- berkas statis ----------
+// ---------- halaman staf per peran + berkas statis ----------
+for (const [peran, rute] of Object.entries(STAFF_PATHS)) {
+  app.get(rute, (req, res) => {
+    fs.readFile(path.join(__dirname, 'public', 'index.html'), 'utf8', (err, html) => {
+      if (err) return res.status(500).send('Gagal memuat halaman.');
+      res.type('html').send(html.replace('data-crm-role=""', `data-crm-role="${peran}"`).replace('data-home-url="/"', `data-home-url="${HOME_URL.replace(/"/g, '')}"`));
+    });
+  });
+}
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: PROD ? '1h' : 0 }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Tidak ditemukan.' }));
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Terjadi kesalahan pada server.' }); });
