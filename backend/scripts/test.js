@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 // Uji otomatis: jalankan dengan  npm test
 // Memakai database PostgreSQL sementara (dibuat lalu dihapus) di server yang sama dengan DATABASE_URL.
 const os = require('os'), path = require('path'), fs = require('fs'), assert = require('assert'), crypto = require('crypto');
@@ -7,14 +7,18 @@ const bcrypt = require('bcryptjs');
 try { process.loadEnvFile(path.join(__dirname, '..', '.env')); } catch {}
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ibb-test-'));
 process.env.INQUIRY_RATE_LIMIT = '100';
-const baseUrl = new URL(process.env.DATABASE_URL || 'postgres://postgres@localhost:5432/ibb');
+const baseUrl = new URL(process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || 'postgres://postgres@localhost:5432/ibb');
+if (/supabase\.(co|com)/.test(baseUrl.hostname) && process.env.TEST_ALLOW_REMOTE_DB !== '1') {
+  console.error('Tes dibatalkan: DATABASE_URL menunjuk ke Supabase/remote. Set TEST_DATABASE_URL ke Postgres lokal, atau TEST_ALLOW_REMOTE_DB=1 jika benar-benar sengaja.');
+  process.exit(1);
+}
 const testDb = 'ibb_test_' + crypto.randomBytes(4).toString('hex');
 const adminUrl = new URL(baseUrl); adminUrl.pathname = '/postgres';
 const testUrl = new URL(baseUrl); testUrl.pathname = '/' + testDb;
 async function adminSql(sql) { const c = new Client({ connectionString: adminUrl.toString() }); await c.connect(); try { await c.query(sql); } finally { await c.end(); } }
 let app, db, pool;
 let srv, base;
-let n = 0; const ok = (m) => console.log('  ✓ ' + m, ++n && '');
+let n = 0; const ok = (m) => console.log('  âœ“ ' + m, ++n && '');
 const H = { 'X-Requested-With': 'fetch' };
 async function call(method, url, body, cookie, extra) {
   const h = { ...H, ...(cookie ? { Cookie: cookie } : {}), ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(extra || {}) };
@@ -96,7 +100,7 @@ const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', 
     S = (await call('GET', '/api/state', null, A)).j; assert.ok(S.logs.some((l) => l.a === 'Tahapan diubah')); ok('log audit mencatat perubahan');
     const cfg = S.cfg; cfg.tgt['Dalam 1 bulan'] = 10;
     assert.equal((await call('PUT', '/api/config', { cfg, recalc: true }, A)).s, 200);
-    assert.equal((await call('GET', '/api/state', null, A)).j.leads[0].skor, 70); assert.equal(await count("select nilai c from scoring_rules where komponen='tgt' and kunci='Dalam 1 bulan'"), 10); ok('ubah bobot + hitung ulang: skor 90 → 70, tersimpan di scoring_rules');
+    assert.equal((await call('GET', '/api/state', null, A)).j.leads[0].skor, 70); assert.equal(await count("select nilai c from scoring_rules where komponen='tgt' and kunci='Dalam 1 bulan'"), 10); ok('ubah bobot + hitung ulang: skor 90 â†’ 70, tersimpan di scoring_rules');
     cfg.tgt['Dalam 1 bulan'] = -5; assert.equal((await call('PUT', '/api/config', { cfg }, A)).s, 400); ok('pengaturan tidak valid ditolak');
 
     console.log('Hak akses per peran');
@@ -109,7 +113,8 @@ const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', 
     assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 2 }, O)).s, 403); assert.equal((await call('PUT', '/api/config', { cfg }, O)).s, 403); ok('Owner (admin) tidak dapat mengubah prospek atau pengaturan (hanya pantau)');
     assert.equal((await call('PUT', '/api/config', { cfg }, R)).s, 403); ok('PIC tidak dapat mengubah pengaturan');
     assert.equal((await call('GET', '/api/state', null, O)).j.leads.length, 1); ok('Owner melihat seluruh prospek');
-    assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 4 }, R)).s, 200);
+    assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 4 }, R)).s, 400); ok('tutup tahap butuh hasil');
+    assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 4, hasil: 'menang', nilai_estimasi: 150000000 }, R)).s, 200);
     assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 2 }, R)).s, 409); ok('prospek selesai tidak dapat diubah lagi');
 
     console.log('Skor dan nomor tiket');
@@ -139,3 +144,5 @@ const good = { nama: 'Budi', email: 'budi@bumn.co.id', instansi: 'PT BUMN Uji', 
   await adminSql(`drop database if exists ${testDb}`);
   process.exit(failed ? 1 : 0);
 })().catch(async (e) => { console.error('Tidak dapat menyiapkan database uji:', e.message); await adminSql(`drop database if exists ${testDb}`).catch(() => {}); process.exit(1); });
+
+

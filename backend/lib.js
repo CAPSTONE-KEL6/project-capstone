@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 // Logika bisnis: konfigurasi skor & SLA, perhitungan skor, inquiry, data prospek, audit, email.
 // Akses database lewat ./database.js (PostgreSQL).
 const nodemailer = require('nodemailer');
@@ -12,6 +12,7 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 fs.mkdirSync(path.join(DATA, 'uploads'), { recursive: true });
 
 const ST = ['Baru', 'Dikualifikasi', 'Konsultasi', 'Penawaran', 'Selesai'];
+const HASIL = ['menang', 'kalah'];
 const LISTS = {
   jenis: ['BUMN', 'Swasta', 'BUMD'],
   tgt: ['Dalam 1 bulan', '1 sampai 3 bulan', 'Lebih dari 3 bulan'],
@@ -19,6 +20,7 @@ const LISTS = {
   jadwal: ['', 'Kamis, 10.00 WIB', 'Kamis, 14.00 WIB', 'Jumat, 09.30 WIB'],
   sumber: ['Formulir web', 'Email', 'WhatsApp', 'Telepon', 'Referral', 'Lainnya'],
   jenisAktivitas: ['Email', 'Telepon / WhatsApp', 'Rapat', 'Catatan'],
+  hasil: HASIL,
 };
 
 // ---------- kategori layanan (tabel service_categories, bisa diubah tanpa ubah kode) ----------
@@ -30,7 +32,6 @@ async function categoryByName(nama, c) {
 }
 
 // ---------- konfigurasi skor & SLA (tabel scoring_rules + priority_rules) ----------
-// Disusun menjadi objek Config yang sama seperti di docs/API.md.
 const KET_KEYS = ['ketStrongMin', 'ketMin', 'ketShortMin', 'ketPts', 'ketStrongPts', 'ketShortPts'];
 const KAT_KEYS = ['katHigh', 'katLow', 'katOther'];
 async function getCfg(c) {
@@ -82,7 +83,6 @@ function addWH(t, h) {
   }
   return +d;
 }
-// x.kelompok = kelompok_skor kategori ('tinggi' | 'rendah' | 'lainnya')
 function scoreOf(x, cfg) {
   const n = (x.ket || '').trim().length;
   const kelompok = x.kelompok || (/Kartu|Chip|Prabayar/i.test(x.kat) ? 'rendah' : /Lainnya/i.test(x.kat) ? 'lainnya' : 'tinggi');
@@ -98,6 +98,7 @@ function scoreOf(x, cfg) {
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const ts = (ms) => (ms == null ? null : new Date(Number(ms)));
+const safeText = (v, max) => String(v ?? '').trim().slice(0, max);
 
 async function audit(pengguna, aksi, rincian = '', tiket = '', c, userId = null) {
   await query('insert into audit_log(pengguna,aksi,rincian,tiket,user_id) values($1,$2,$3,$4,$5)',
@@ -112,7 +113,6 @@ async function ticketNo(d, c) {
   return p + String(r.m + 1).padStart(4, '0');
 }
 
-// ---------- membuat inquiry + klien + prospek dalam satu transaksi ----------
 async function createInquiry(d, file, actor, opt = {}) {
   const at = opt.at || Date.now();
   return tx(async (c) => {
@@ -120,7 +120,7 @@ async function createInquiry(d, file, actor, opt = {}) {
     const kat = await categoryByName(d.kat, c);
     if (!kat) throw Object.assign(new Error('Kategori layanan tidak terdaftar.'), { status: 400 });
     const cl = await one(`insert into clients(nama_instansi,jenis_instansi) values($1,$2)
-      on conflict(nama_instansi) do update set nama_instansi=excluded.nama_instansi returning id`, [d.instansi, d.jenis], c);
+      on conflict(nama_instansi) do update set jenis_instansi=excluded.jenis_instansi returning id`, [d.instansi, d.jenis], c);
     const no = await ticketNo(new Date(at), c);
     const kode = crypto.randomBytes(5).toString('hex').toUpperCase();
     const i = await one(`insert into inquiries(nomor_tiket,client_id,kategori_id,nama_kontak,email,target_mulai,rentang_anggaran,keterangan,jadwal,persetujuan,persetujuan_pada,sumber,kode_hash,dibuat_pada)
@@ -133,19 +133,34 @@ async function createInquiry(d, file, actor, opt = {}) {
     await query('insert into stage_history(lead_id,dari,ke,oleh,waktu) values($1,$2,$3,$4,$5)', [l.id, '-', 'Baru', 'Sistem', ts(at)], c);
     if (file) {
       await query('insert into attachments(inquiry_id,nama_berkas,nama_simpan,tipe,ukuran_kb) values($1,$2,$3,$4,$5)',
-        [i.id, file.nama, file.simpan, file.tipe, Math.ceil(file.ukuran / 1024)], c);
+        [i.id, file.nama, file.simpan, file.tipe, Math.ceil(file.size / 1024)], c);
     }
     await audit(actor, 'Inquiry masuk', `${d.instansi} (${d.sumber || 'Formulir web'})`, no, c, opt.userId || null);
+    await notifyRole('manajer', { jenis: 'inquiry_baru', judul: `Inquiry baru ${no}`, isi: `${d.instansi} - ${d.kat} (${sc.prio})`, tiket: no }, c);
     return { no, kode, leadId: l.id, skor: sc.skor, prio: sc.prio };
   });
 }
 
-// ---------- tampilan prospek (bentuk Lead di docs/API.md) ----------
 const LEAD_SQL = `select nomor_tiket no, nama_kontak nama, email, nama_instansi instansi, jenis_instansi jenis, kategori kat,
   kelompok_skor kelompok, target_mulai tgt, rentang_anggaran ang, keterangan ket, jadwal, sumber src, epoch_ms(dibuat_pada) created,
-  lead_id lid, inquiry_id iid, pic_id "picId", pic_nama pic, skor, prioritas prio, tahapan stage,
-  epoch_ms(batas_sla) due, epoch_ms(respons_pertama) first, rincian_skor parts
+  lead_id lid, inquiry_id iid, client_id "clientId", pic_id "picId", pic_nama pic, skor, prioritas prio, tahapan stage,
+  epoch_ms(batas_sla) due, epoch_ms(respons_pertama) first, rincian_skor parts,
+  hasil, alasan_kalah "alasanKalah", nilai_estimasi "nilaiEstimasi", mata_uang "mataUang", epoch_ms(ditutup_pada) "ditutupPada"
   from v_prospek`;
+
+function buildLeadWhere(user, f = {}) {
+  const w = []; const p = [];
+  if (user.peran === 'pic') { p.push(user.id); w.push(`pic_id=$${p.length}`); }
+  if (f.q) { p.push(`%${f.q.toLowerCase()}%`); w.push(`(lower(nomor_tiket) like $${p.length} or lower(nama_instansi) like $${p.length} or lower(nama_kontak) like $${p.length} or lower(email) like $${p.length})`); }
+  if (f.prio) { p.push(f.prio); w.push(`prioritas=$${p.length}`); }
+  if (f.stage !== undefined && f.stage !== '' && f.stage !== null) { p.push(Number(f.stage)); w.push(`tahapan=$${p.length}`); }
+  if (f.pic) { p.push(Number(f.pic)); w.push(`pic_id=$${p.length}`); }
+  if (f.unassigned) { w.push('pic_id is null'); }
+  if (f.kat) { p.push(f.kat); w.push(`kategori=$${p.length}`); }
+  if (f.hasil) { p.push(f.hasil); w.push(`hasil=$${p.length}`); }
+  return { where: w.length ? ' where ' + w.join(' and ') : '', p };
+}
+
 async function enrich(rows, c) {
   if (!rows.length) return [];
   const lids = rows.map((r) => r.lid), iids = rows.map((r) => r.iid);
@@ -158,7 +173,17 @@ async function enrich(rows, c) {
   const F = Object.fromEntries(files.map((f) => [f.inquiry_id, f.nama_berkas]));
   return rows.map(({ lid, iid, kelompok, ...r }) => ({ ...r, acts: A[lid] || [], hist: Hh[lid] || [], file: F[iid] || '' }));
 }
-async function leadsFor(user, c) {
+
+async function listLeads(user, f = {}, c) {
+  const limit = Math.min(Math.max(Number(f.limit) || 20, 1), 100);
+  const offset = Math.max(Number(f.offset) || 0, 0);
+  const { where, p } = buildLeadWhere(user, f);
+  const total = (await one('select count(*) c from v_prospek' + where, p, c)).c;
+  const rows = await all(LEAD_SQL + where + ' order by dibuat_pada desc limit $' + (p.length + 1) + ' offset $' + (p.length + 2), [...p, limit, offset], c);
+  return { total, limit, offset, items: await enrich(rows, c) };
+}
+
+async function leadsFor(user, c) { // kompatibilitas lama
   const rows = user.peran === 'pic'
     ? await all(LEAD_SQL + ' where pic_id=$1 order by dibuat_pada desc', [user.id], c)
     : await all(LEAD_SQL + ' order by dibuat_pada desc', [], c);
@@ -168,25 +193,106 @@ async function leadByNo(no, c) {
   const r = await one(LEAD_SQL + ' where nomor_tiket=$1', [no], c);
   return r ? (await enrich([r], c))[0] : null;
 }
-const rawLead = (no, c) => one(`select l.id lid, l.pic_id, l.tahapan, l.respons_pertama, i.id iid, i.email, i.nama_kontak
+const rawLead = (no, c) => one(`select l.id lid, l.pic_id, l.tahapan, l.respons_pertama, l.hasil, i.id iid, i.email, i.nama_kontak, i.nomor_tiket no
   from leads l join inquiries i on i.id=l.inquiry_id where i.nomor_tiket=$1`, [no], c);
+
+async function dashboard(user, c) {
+  const { where, p } = buildLeadWhere(user, {});
+  const base = 'from v_prospek' + where;
+  const summary = await one(`select count(*) total,
+    count(*) filter (where tahapan=0) baru,
+    count(*) filter (where tahapan=4) selesai,
+    count(*) filter (where tahapan=4 and hasil='menang') menang,
+    count(*) filter (where tahapan=4 and hasil='kalah') kalah,
+    count(*) filter (where status_sla='Melewati SLA' and respons_pertama is null) melewati_sla,
+    count(*) filter (where respons_pertama is not null and respons_pertama <= batas_sla) sla_terpenuhi,
+    count(*) filter (where respons_pertama is not null) sudah_direspons,
+    coalesce(sum(nilai_estimasi) filter (where hasil='menang'),0) nilai_menang
+    ${base}`, p, c);
+  const funnel = await all(`select tahapan stage, count(*) c ${base} group by tahapan order by tahapan`, p, c);
+  const byCat = await all(`select kategori kat, count(*) c ${base} group by kategori order by c desc`, p, c);
+  const byPrio = await all(`select prioritas prio, count(*) c ${base} group by prioritas`, p, c);
+  return { summary, funnel, byCat, byPrio };
+}
+
+async function remindersFor(user, c) {
+  const p = [user.id];
+  const own = user.peran === 'pic' ? 'and l.pic_id=$1' : 'and ($1::bigint is not null)';
+  return all(`select a.id, a.lead_id "leadId", i.nomor_tiket no, c.nama_instansi instansi, a.jenis, a.catatan cat,
+    epoch_ms(a.pengingat) rem, a.selesai done
+    from activities a join leads l on l.id=a.lead_id join inquiries i on i.id=l.inquiry_id join clients c on c.id=i.client_id
+    where a.pengingat is not null ${own}
+    order by a.selesai asc, a.pengingat asc limit 200`, p, c);
+}
+
+async function notify(userId, n, c) {
+  if (!userId) return;
+  await query('insert into notifications(user_id,jenis,judul,isi,tiket) values($1,$2,$3,$4,$5)', [userId, n.jenis, n.judul.slice(0,160), String(n.isi||'').slice(0,500), n.tiket || ''], c);
+}
+async function notifyRole(peran, n, c) {
+  const users = await all("select id from users where peran=$1 and aktif", [peran], c);
+  for (const u of users) await notify(u.id, n, c);
+}
+
+async function listNotifications(userId, c) {
+  return all(`select id, jenis, judul, isi, tiket, epoch_ms(dibuat_pada) t, epoch_ms(dibaca_pada) readAt
+    from notifications where user_id=$1 order by dibaca_pada is null desc, id desc limit 50`, [userId], c);
+}
+async function markNotificationsRead(userId, c) {
+  await query('update notifications set dibaca_pada=now() where user_id=$1 and dibaca_pada is null', [userId], c);
+}
+
+async function sweepDueReminders(c) {
+  const rows = await all(`select a.id, i.nomor_tiket no, c.nama_instansi instansi, a.catatan cat, l.pic_id
+    from activities a join leads l on l.id=a.lead_id join inquiries i on i.id=l.inquiry_id join clients c on c.id=i.client_id
+    where a.pengingat is not null and not a.selesai and a.pengingat <= now() + interval '24 hours' and l.tahapan < 4`, [], c);
+  for (const r of rows) {
+    const judul = `Pengingat: ${r.no}`;
+    const isi = `${r.instansi}: ${String(r.cat || '').slice(0, 120)}`;
+    const targets = [];
+    if (r.pic_id) targets.push(r.pic_id);
+    const managers = await all("select id from users where peran='manajer' and aktif", [], c);
+    for (const m of managers) if (!targets.includes(m.id)) targets.push(m.id);
+    for (const uid of targets) {
+      const exists = await one("select id from notifications where user_id=$1 and tiket=$2 and jenis='reminder' and judul=$3 and dibuat_pada > now() - interval '12 hours'", [uid, r.no, judul], c);
+      if (!exists) await notify(uid, { jenis: 'reminder', judul, isi, tiket: r.no }, c);
+    }
+  }
+}
+
+// ---------- rate limit / login lock persisten (DB) ----------
+async function throttleHit(key, max, windowMs, lockMs = 0) {
+  const now = Date.now();
+  const row = await one('select * from auth_throttle where kunci=$1', [key]);
+  if (row && row.terkunci_sampai && new Date(row.terkunci_sampai).getTime() > now) return { limited: true, retryAfterMs: new Date(row.terkunci_sampai).getTime() - now };
+  const fresh = !row || (now - new Date(row.jendela_mulai).getTime() > windowMs);
+  const jumlah = fresh ? 1 : (row.jumlah + 1);
+  const jendela = fresh ? ts(now) : row.jendela_mulai;
+  const lockedUntil = (jumlah > max && lockMs > 0) ? ts(now + lockMs) : (row && row.terkunci_sampai && new Date(row.terkunci_sampai).getTime() > now ? row.terkunci_sampai : null);
+  await query(`insert into auth_throttle(kunci,jumlah,jendela_mulai,terkunci_sampai) values($1,$2,$3,$4)
+    on conflict(kunci) do update set jumlah=excluded.jumlah, jendela_mulai=excluded.jendela_mulai, terkunci_sampai=excluded.terkunci_sampai`, [key, jumlah, jendela, lockedUntil]);
+  return { limited: jumlah > max, retryAfterMs: lockedUntil ? Math.max(0, new Date(lockedUntil).getTime() - now) : 0 };
+}
+async function throttleReset(key) { await query('delete from auth_throttle where kunci=$1', [key]); }
 
 // ---------- email (SMTP bila diatur; selain itu dicatat di outbox) ----------
 const transporter = process.env.SMTP_HOST ? nodemailer.createTransport({
   host: process.env.SMTP_HOST, port: +process.env.SMTP_PORT || 587, secure: process.env.SMTP_SECURE === 'true',
   auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
 }) : null;
-async function sendMail(to, subject, text, tiket = '') {
+async function sendMail(to, subject, text, tiket = '', opt = {}) {
   let status = 'tersimpan (SMTP belum diatur)';
   if (transporter) {
     try { await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, replyTo: process.env.MAIL_REPLY_TO || undefined, subject, text }); status = 'terkirim'; }
     catch (e) { status = 'gagal: ' + String(e.message).slice(0, 120); }
   }
-  await query('insert into outbox(kepada,subjek,isi,status,tiket) values($1,$2,$3,$4,$5)', [to, subject.slice(0, 200), text, status, tiket]);
+  const stored = opt.sensitive ? '[isi disembunyikan karena mengandung informasi sensitif]' : String(text).slice(0, 5000);
+  await query('insert into outbox(kepada,subjek,isi,status,tiket) values($1,$2,$3,$4,$5)', [to, subject.slice(0, 200), stored, status, tiket]);
   return status;
 }
 
 module.exports = {
-  db, tx, DATA, ST, LISTS, KET_KEYS, KAT_KEYS, categories, categoryByName, getCfg, setCfg, addWH, scoreOf, sha, ts,
-  audit, createInquiry, leadsFor, leadByNo, rawLead, sendMail, transporter,
+  db, tx, DATA, ST, HASIL, LISTS, KET_KEYS, KAT_KEYS, categories, categoryByName, getCfg, setCfg, addWH, scoreOf, sha, ts, safeText,
+  audit, createInquiry, listLeads, leadsFor, leadByNo, rawLead, dashboard, remindersFor, notify, notifyRole, listNotifications, markNotificationsRead,
+  throttleHit, throttleReset, sweepDueReminders, sendMail, transporter,
 };
