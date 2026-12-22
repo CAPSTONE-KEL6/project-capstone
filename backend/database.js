@@ -13,10 +13,16 @@ types.setTypeParser(20, (v) => (v === null ? null : Number(v)));
 types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 
 const DATABASE_URL = process.env.DATABASE_URL || 'postgres://postgres@localhost:5432/ibb';
+const isSupabase = /supabase\.(co|com)/.test(DATABASE_URL);
+const wantsSsl = process.env.PGSSL === 'true'
+  || process.env.PGSSL === '1'
+  || /sslmode=(require|verify-ca|verify-full)/.test(DATABASE_URL)
+  || isSupabase;
+const rejectUnauthorized = process.env.PGSSL_STRICT ? process.env.PGSSL_STRICT !== 'false' : !isSupabase;
 const pool = new Pool({
   connectionString: DATABASE_URL,
   max: Number(process.env.PG_POOL_MAX) || 10,
-  ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: process.env.PGSSL_STRICT !== 'false' } : undefined,
+  ssl: wantsSsl ? { rejectUnauthorized } : undefined,
 });
 pool.on('error', (e) => console.error('Koneksi PostgreSQL bermasalah:', e.message));
 

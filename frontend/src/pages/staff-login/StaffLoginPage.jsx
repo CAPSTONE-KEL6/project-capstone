@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, SignIn, SignOut } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { ArrowLeft } from '@phosphor-icons/react';
 import { Alert, Button, Container, ScrollReveal, Section, TextField } from '../../design-system/index.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { PublicLayout } from '../../layouts/PublicLayout.jsx';
 import styles from './StaffLoginPage.module.css';
 
 const STAFF_BASE = import.meta.env.DEV ? 'http://localhost:3000' : '';
-const ROLE_LABELS = { admin: 'Owner', manajer: 'Manajer', pic: 'PIC' };
 const staffUrl = (path) => `${STAFF_BASE}${path}`;
 
 async function api(path, options = {}) {
@@ -34,24 +33,6 @@ export function StaffLoginPage() {
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [user, setUser] = useState(null);
-  const [staffPath, setStaffPath] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    api('/api/me')
-      .then((me) => {
-        if (!active) return;
-        setUser(me);
-        return api('/api/staff-path').then((s) => {
-          if (active) setStaffPath(s.path);
-        });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -59,10 +40,7 @@ export function StaffLoginPage() {
     setIsSubmitting(true);
     try {
       await api('/api/login', { method: 'POST', body: { email, password } });
-      const me = await api('/api/me');
       const s = await api('/api/staff-path');
-      setUser(me);
-      setStaffPath(s.path);
       setPassword('');
       window.location.replace(staffUrl(s.path));
     } catch (err) {
@@ -72,20 +50,8 @@ export function StaffLoginPage() {
     }
   }
 
-  async function handleLogout() {
-    setError('');
-    try {
-      await api('/api/logout', { method: 'POST' });
-    } catch {
-      // sesi lokal tetap dibersihkan agar pengguna bisa masuk ulang
-    }
-    setUser(null);
-    setStaffPath('');
-    setPassword('');
-  }
-
   return (
-    <PublicLayout>
+    <PublicLayout hasClosingCallToAction={false}>
       <Section tone="paper" labelledBy="judul-login-staf">
         <Container width="narrow">
           <ScrollReveal className={styles.panel}>
@@ -93,31 +59,7 @@ export function StaffLoginPage() {
             <h1 id="judul-login-staf" className={styles.title}>
               Login Staf
             </h1>
-            <p className={styles.text}>
-              Masuk untuk mengelola inquiry dan prospek melalui CRM PT Indo Buana Berkah.
-            </p>
 
-            {user && (
-              <div className={styles.session}>
-                <Alert tone="success">
-                  Anda masuk sebagai <strong>{user.nama}</strong> ({user.email}).
-                </Alert>
-                <div className={styles.actions}>
-                  {staffPath && (
-                    <Button
-                      type="button"
-                      leadingIcon={<SignIn />}
-                      onClick={() => window.location.replace(staffUrl(staffPath))}
-                    >
-                      Buka halaman {ROLE_LABELS[user.peran] || user.peran}
-                    </Button>
-                  )}
-                  <Button variant="secondary" type="button" onClick={handleLogout} leadingIcon={<SignOut />}>
-                    Keluar
-                  </Button>
-                </div>
-              </div>
-            )}
             <form className={styles.form} onSubmit={handleSubmit} noValidate>
               {error && <Alert tone="danger">{error}</Alert>}
               <TextField
@@ -140,7 +82,7 @@ export function StaffLoginPage() {
               />
               <div className={styles.actions}>
                 <Button type="submit" isLoading={isSubmitting}>
-                  {user ? 'Masuk sebagai akun lain' : 'Masuk'}
+                  Masuk
                 </Button>
                 <Button variant="secondary" to="/" leadingIcon={<ArrowLeft />}>
                   Kembali ke Beranda
