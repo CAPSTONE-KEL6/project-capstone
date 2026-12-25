@@ -6,8 +6,9 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib');
+const db = require('./database');
 const { ST, LISTS } = L;
-const { all, one, query } = L.db;
+const { all, one, query } = db;
 
 const app = express();
 app.disable('x-powered-by');
@@ -24,7 +25,7 @@ for (const [peran, env] of Object.entries({ admin: 'STAFF_PATH_ADMIN', manajer: 
   if (!p) console.log(`STAFF_PATH_${peran.toUpperCase()}=${STAFF_PATHS[peran]} (tambahkan ke .env agar tidak berubah saat restart)`);
 }
 
-async function init() { await L.db.migrate(); }
+async function init() { await db.migrate(); }
 
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
