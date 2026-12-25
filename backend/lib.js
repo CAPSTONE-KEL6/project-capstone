@@ -201,7 +201,9 @@ const LEAD_SQL = `select nomor_tiket no, nama_kontak nama, email, nama_instansi 
   epoch_ms(kode_kedaluwarsa) "kodeKedaluwarsa", epoch_ms(dianonimkan_pada) "dianonimkanPada",
   lead_id lid, inquiry_id iid, client_id "clientId", pic_id "picId", pic_nama pic, skor, prioritas prio, tahapan stage,
   epoch_ms(batas_sla) due, epoch_ms(respons_pertama) first, rincian_skor parts,
-  hasil, alasan_kalah "alasanKalah", nilai_estimasi "nilaiEstimasi", mata_uang "mataUang", epoch_ms(ditutup_pada) "ditutupPada"
+  hasil, alasan_kalah "alasanKalah", nilai_estimasi "nilaiEstimasi", mata_uang "mataUang", epoch_ms(ditutup_pada) "ditutupPada",
+  perkiraan_closing::text "perkiraanClosing",
+  client_alamat "clientAlamat", client_kota "clientKota", client_bidang_usaha "clientBidangUsaha", client_situs_web "clientSitusWeb"
   from v_prospek`;
 
 function buildLeadWhere(user, f = {}) {
@@ -256,6 +258,7 @@ const rawLead = (no, c) => one(`select l.id lid, l.pic_id, l.tahapan, l.respons_
 async function dashboard(user, c) {
   const { where, p } = buildLeadWhere(user, {});
   const base = 'from v_prospek' + where;
+  const and = (cond) => where ? `${base} and ${cond}` : `${base} where ${cond}`;
   const summary = await one(`select count(*) total,
     count(*) filter (where tahapan=0) baru,
     count(*) filter (where tahapan=4) selesai,
@@ -269,7 +272,24 @@ async function dashboard(user, c) {
   const funnel = await all(`select tahapan stage, count(*) c ${base} group by tahapan order by tahapan`, p, c);
   const byCat = await all(`select kategori kat, count(*) c ${base} group by kategori order by c desc`, p, c);
   const byPrio = await all(`select prioritas prio, count(*) c ${base} group by prioritas`, p, c);
-  return { summary, funnel, byCat, byPrio };
+  const closed = summary.menang + summary.kalah;
+  const winRate = closed ? Math.round((summary.menang / closed) * 1000) / 10 : 0;
+  const conversionByCat = await all(`select kategori kat, count(*) total,
+    count(*) filter (where tahapan=4 and hasil='menang') menang,
+    count(*) filter (where tahapan=4 and hasil='kalah') kalah
+    ${base} group by kategori order by total desc, kat asc`, p, c);
+  const topLoseReasons = await all(`select alasan_kalah alasan, count(*) c
+    ${and("tahapan=4 and hasil='kalah' and alasan_kalah <> ''")} group by alasan_kalah order by c desc, alasan asc limit 10`, p, c);
+  const byPic = await all(`select coalesce(pic_nama, 'Belum ditugaskan') pic, count(*) total,
+    count(*) filter (where tahapan=4 and hasil='menang') menang,
+    count(*) filter (where tahapan=4 and hasil='kalah') kalah,
+    coalesce(sum(nilai_estimasi) filter (where hasil='menang'),0) nilai_menang
+    ${base} group by coalesce(pic_nama, 'Belum ditugaskan') order by total desc, pic asc`, p, c);
+  const bySource = await all(`select sumber src, count(*) total,
+    count(*) filter (where tahapan=4 and hasil='menang') menang,
+    count(*) filter (where tahapan=4 and hasil='kalah') kalah
+    ${base} group by sumber order by total desc, src asc`, p, c);
+  return { summary: { ...summary, winRate }, funnel, byCat, byPrio, conversionByCat, topLoseReasons, byPic, bySource };
 }
 
 async function remindersFor(user, c) {
@@ -354,6 +374,70 @@ async function addContact(clientId, body, user, cOuter) {
     [clientId, nama, jabatan, email, telepon, utama], c);
     await audit(user.nama, 'Kontak klien ditambahkan', `${nama} (klien ${clientId})`, '', c, user.id);
     return r;
+  };
+  return cOuter ? run(cOuter) : tx(run);
+}
+
+function normWeb(u) {
+  let v = safeText(u, 200);
+  if (!v || /\s/.test(v)) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  try {
+    const url = new URL(v);
+    const host = url.hostname;
+    const domain = /^(?:localhost|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)$/i.test(host);
+    if (!['http:', 'https:'].includes(url.protocol) || !domain) return '';
+    return url.toString().slice(0, 200);
+  }
+  catch { return ''; }
+}
+async function updateClient(id, body, user, cOuter) {
+  const run = async (c) => {
+    const cur = await one('select * from clients where id=$1', [id], c);
+    if (!cur) throw Object.assign(new Error('Klien tidak ditemukan.'), { status: 404 });
+    const nama = body.nama_instansi != null || body.namaInstansi != null ? safeText(body.nama_instansi ?? body.namaInstansi, 150) : cur.nama_instansi;
+    const jenis = body.jenis_instansi != null || body.jenisInstansi != null ? safeText(body.jenis_instansi ?? body.jenisInstansi, 20) : cur.jenis_instansi;
+    const alamat = body.alamat != null ? safeText(body.alamat, 200) : (cur.alamat || '');
+    const kota = body.kota != null ? safeText(body.kota, 100) : (cur.kota || '');
+    const bidang = body.bidang_usaha != null || body.bidangUsaha != null ? safeText(body.bidang_usaha ?? body.bidangUsaha, 120) : (cur.bidang_usaha || '');
+    const situsRaw = body.situs_web ?? body.situsWeb;
+    const situs = situsRaw != null ? (String(situsRaw).trim() === '' ? '' : normWeb(situsRaw)) : (cur.situs_web || '');
+    if (!nama || !LISTS.jenis.includes(jenis)) throw Object.assign(new Error('Nama/jenis instansi tidak valid.'), { status: 400 });
+    if (situsRaw != null && String(situsRaw).trim() !== '' && !situs) {
+      throw Object.assign(new Error('Situs web tidak valid.'), { status: 400 });
+    }
+    const r = await one(`update clients set nama_instansi=$2, jenis_instansi=$3, alamat=$4, kota=$5, bidang_usaha=$6, situs_web=$7
+      where id=$1 returning id, nama_instansi "namaInstansi", jenis_instansi "jenisInstansi", alamat, kota, bidang_usaha "bidangUsaha", situs_web "situsWeb"`,
+      [id, nama, jenis, alamat, kota, bidang, situs], c);
+    await audit(user.nama, 'Profil klien diperbarui', `${r.namaInstansi} (${r.jenisInstansi})`, '', c, user.id);
+    return r;
+  };
+  return cOuter ? run(cOuter) : tx(run);
+}
+
+async function mergeClients(targetId, sourceId, user, cOuter) {
+  if (!Number.isInteger(targetId) || !Number.isInteger(sourceId) || targetId === sourceId) {
+    throw Object.assign(new Error('Klien sumber/target tidak valid.'), { status: 400 });
+  }
+  const run = async (c) => {
+    const target = await one('select * from clients where id=$1', [targetId], c);
+    const source = await one('select * from clients where id=$1', [sourceId], c);
+    if (!target || !source) throw Object.assign(new Error('Klien tidak ditemukan.'), { status: 404 });
+    await query('update inquiries set client_id=$1 where client_id=$2', [targetId, sourceId], c);
+    await query('update contacts set client_id=$1 where client_id=$2', [targetId, sourceId], c);
+    // dedupe kontak sederhana berdasarkan email/nama+telepon
+    await query(`delete from contacts a using contacts b
+      where a.client_id=$1 and b.client_id=$1 and a.id > b.id
+      and ((a.email <> '' and lower(a.email)=lower(b.email)) or (a.email='' and b.email='' and lower(a.nama)=lower(b.nama) and a.telepon=b.telepon))`, [targetId], c);
+    await query(`update clients set
+      alamat = case when alamat='' then $2 else alamat end,
+      kota = case when kota='' then $3 else kota end,
+      bidang_usaha = case when bidang_usaha='' then $4 else bidang_usaha end,
+      situs_web = case when situs_web='' then $5 else situs_web end
+      where id=$1`, [targetId, source.alamat || '', source.kota || '', source.bidang_usaha || '', source.situs_web || ''], c);
+    await query('delete from clients where id=$1', [sourceId], c);
+    await audit(user.nama, 'Klien digabungkan', `sumber ${sourceId} -> target ${targetId}`, '', c, user.id);
+    return { targetId, sourceId };
   };
   return cOuter ? run(cOuter) : tx(run);
 }
@@ -455,5 +539,5 @@ module.exports = {
   categories, categoryByName, getCfg, setCfg, addWH, scoreOf, sha, ts, safeText, newCaptcha, verifyCaptcha,
   audit, createInquiry, listLeads, leadsFor, leadByNo, rawLead, dashboard, remindersFor, notify, notifyRole, listNotifications, markNotificationsRead,
   throttleHit, throttleReset, sweepDueReminders, sendMail, transporter, ticketMessages, addTicketMessage,
-  legalFor, setLegal, contactsFor, addContact, removeContact, anonymizeInquiry, sweepRetention,
+  legalFor, setLegal, contactsFor, addContact, removeContact, updateClient, mergeClients, anonymizeInquiry, sweepRetention,
 };

@@ -45,32 +45,55 @@ Format waktu: **epoch milidetik** (number).
 
 ### Publik
 
-#### `POST /api/inquiries`
-Kirim formulir inquiry. **multipart/form-data**. Rate limit 10 per jam per IP.
+#### `GET /api/captcha`
+Mengembalikan captcha sekali pakai untuk form inquiry.
 
-| Field | Wajib | Catatan |
-|---|---|---|
-| `nama`, `email`, `instansi`, `jenis`, `kategori`, `target`, `keterangan` | Ya | |
-| `anggaran`, `jadwal` | Tidak | string kosong jika tidak dipilih |
-| `volume` | Tidak | bilangan bulat ≥ 0 (jumlah kartu/chip dll.); kosong = 0 poin |
-| `persetujuan` | Ya | harus string `"true"` |
-| `lampiran` | Tidak | 1 berkas, maks. 5 MB, PDF/DOC/DOCX/XLS/XLSX |
-| `website` | **Jangan diisi** | honeypot anti-bot, sembunyikan dari pengguna |
-
-Response: `{ "no": "IBB-2611-0001", "kode": "A1B2C3D4E5" }`. Tampilkan keduanya ke pengguna dan minta mereka menyimpannya.
-
-#### `GET /api/status?no=...&kode=...`
-Cek status tiket. Rate limit 30 per 10 menit.
-Response: `{ no, kat, created, stage, jadwal, lampiran, pesan }`, dengan `lampiran: [{ nama, tipe, ukuran_kb }]` dan `pesan: [{ pengirim, isi, waktu }]` (FR-10). 404 jika tiket/kode salah.
+```json
+{ "id": "...", "svg": "data:image/svg+xml;base64,...", "kedaluwarsa": 1710000000000 }
+```
+Field `jawabanUji` hanya ada di non-production (untuk test otomatis).
 
 #### `GET /api/options`
-Publik. Response: `{ kategori: [string], jenis: [string], tgt: [string], ang: [string], jadwal: [string], sumber: [string], jenisAktivitas: [string], hasil: [string] }`.
+Mengembalikan daftar pilihan untuk formulir inquiry (agar form tidak hardcode).
 
+```json
+{ "jenis": ["BUMN","BUMD","Swasta"], "kategori": ["...kategori aktif..."], "target": ["..."], "anggaran": ["","Di bawah Rp100 juta","Rp100 juta sampai Rp500 juta","Di atas Rp500 juta"] }
 ```
-{
-  "kategori": ["Pengembangan Perangkat Lunak", "..."],
-  "jenis": ["BUMN", "Swasta", "BUMD"]
-}
+
+#### `POST /api/inquiries`
+Kirim inquiry. **Content-Type:** `multipart/form-data`.
+
+| Field | Wajib | Aturan |
+|---|---|---|
+| `nama` | ya | 2-100 karakter |
+| `email` | ya | format email |
+| `telepon` | tidak | maks 30 |
+| `instansi` | ya | 2-150 |
+| `jenis` | ya | salah satu dari `jenis` |
+| `kategori` | ya | salah satu dari `kategori` |
+| `target` | ya | salah satu dari `target` |
+| `anggaran` | tidak | salah satu dari `anggaran` |
+| `keterangan` | ya | 20-2000 |
+| `volume` | tidak | bilangan bulat 0-1.000.000.000 (jumlah unit/kebutuhan) |
+| `jadwal` | tidak | maks 500 |
+| `persetujuan` | ya | `"true"` (persetujuan penggunaan data, UU PDP) |
+| `captcha_id` | ya | id dari `GET /api/captcha` |
+| `captcha_jawaban` | ya | jawaban captcha (sekali pakai) |
+| `lampiran` | tidak | **PDF/DOCX** saja, maks 5 MB, isi file divalidasi (magic bytes) |
+| `website` | - | honeypot, harus kosong (bot akan ditolak diam-diam) |
+
+**Response 200**
+```json
+{ "no": "IBB-2605-0001", "kode": "A1B2C3D4E5" }
+```
+Simpan `kode` (hanya ditampilkan sekali). Rate limit: 10 permintaan/jam/IP. Nilai enum/captcha tidak valid -> 400.
+
+#### `GET /api/status?no=...&kode=...`
+Cek status tiket. Rate limit 30 per 10 menit. Kode akses kedaluwarsa -> **410**.
+
+**Response 200**
+```json
+{ "no": "IBB-2605-0001", "kat": "Solusi IoT", "stage": 0, "stageName": "Baru", "jadwal": "", "created": 1710000000000, "kedaluwarsa": 1717776000000, "lampiran": [{ "nama": "KAK.pdf", "tipe": "pdf", "size": 12345 }], "pesan": [{ "t": 1710000000000, "oleh": "Nama PIC", "isi": "..." }] }
 ```
 
 ### Autentikasi
@@ -118,14 +141,18 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hany
 | Method | Path | Peran | Body | Response |
 |---|---|---|---|---|
 | POST | `/api/leads` | manajer, pic | field seperti inquiry (JSON) + `sumber` | `{ no }` (input manual dari email/WA) |
-| POST | `/api/leads/:no/stage` | manajer, pic pemilik | `{ to: 0-4 }` | `{ ok }` (409 jika sudah selesai) |
+| PUT | `/api/leads/:no` | manajer, pic pemilik | `{ nilai_estimasi?, perkiraan_closing? }` (YYYY-MM-DD) | `{ ok }` |
+| POST | `/api/leads/:no/stage` | manajer, pic pemilik | `{ to: 0-4, hasil?, alasan_kalah?, nilai_estimasi? }` | `{ ok }` (409 jika sudah selesai) |
 | POST | `/api/leads/:no/pic` | manajer | `{ pic_id }` (null = lepas) | `{ ok }` |
 | POST | `/api/leads/:no/activities` | manajer, pic pemilik | `{ jenis, catatan, pengingat? }` | `{ ok }` |
-| POST | `/api/leads/:no/activities/:aid/done` | manajer, pic pemilik | – | `{ ok }` |
+| POST | `/api/leads/:no/activities/:aid/done` | manajer, pic pemilik | - | `{ ok }` |
 | POST | `/api/leads/:no/email` | manajer, pic pemilik | `{ subjek, isi }` | `{ status }` (terkirim / dicatat di outbox) |
-| POST | `/api/leads/:no/messages` | manajer, pic pemilik, admin | `{ isi }` (1–2000 karakter) | `{ ok: true, pesan }` (tampil di portal status) |
-| GET | `/api/leads/:no/file` | semua yang login | – | unduhan berkas |
-| GET | `/api/export.csv` | semua yang login | – | unduhan CSV |
+| POST | `/api/leads/:no/messages` | manajer, pic pemilik, admin | `{ isi }` (1-2000 karakter) | `{ ok: true, pesan }` (tampil di portal status) |
+| GET | `/api/leads/:no/file` | semua yang login | - | unduhan berkas |
+| GET | `/api/leads/:no/legal` | semua yang login | - | `{ items }` checklist legal |
+| PUT | `/api/leads/:no/legal` | manajer, pic pemilik | `{ items:[{komponen,status,catatan?}] }` | `{ items }` |
+| DELETE | `/api/leads/:no` | manajer | `{ mode:"anonimkan"|"hapus", alasan? }` | `{ ok }` |
+| GET | `/api/export.csv` | semua yang login | - | unduhan CSV |
 
 #### Pengaturan & pengguna (manajer)
 | Method | Path | Body | Response |
@@ -152,19 +179,20 @@ SLA dalam **jam kerja** (Senin–Jumat 09.00–17.00). Skor total dihitung dari 
 
 ---
 
-## B. Usulan endpoint tambahan (untuk disepakati dengan fullstack)
+#### Klien & kontak (P3)
+| Method | Path | Peran | Body/Query | Response |
+|---|---|---|---|---|
+| GET | `/api/clients` | login | - | `{ items:[{id,nama,jenis,alamat,kota,bidangUsaha,situsWeb,jumlah_inquiry,inquiry_terakhir}] }` |
+| GET | `/api/clients/:id` | login (PIC dibatasi) | - | profil + `leads[]` + `contacts[]` |
+| PUT | `/api/clients/:id` | manajer | `{nama_instansi?,jenis_instansi?,alamat?,kota?,bidang_usaha?,situs_web?}` | profil klien |
+| GET | `/api/clients/:id/contacts` | login (PIC dibatasi) | - | `{ items }` |
+| POST | `/api/clients/:id/contacts` | manajer/pic akses | `{nama,jabatan?,email?,telepon?,utama?}` | kontak (201) |
+| DELETE | `/api/contacts/:id` | manajer/pic akses | - | `{ ok }` |
+| POST | `/api/clients/merge` | manajer | `{ targetId, sourceId }` | `{ ok, targetId, sourceId }` |
 
-Belum ada di kode. Frontend React akan memakai data contoh (mock) dengan bentuk di bawah sampai endpoint tersedia.
+#### Dashboard/laporan
+`GET /api/dashboard` mengembalikan `summary` (+ `winRate`, nilai menang), `funnel`, `byCat`, `byPrio`, `conversionByCat`, `topLoseReasons`, `byPic`, `bySource`.
 
-| Method | Path | Tujuan | Alasan |
-|---|---|---|---|
-| GET | `/api/options` | Semua daftar pilihan (enum di atas) | Agar form tidak meng-hardcode pilihan; mendukung NFR-08 (kategori dapat dikonfigurasi) |
-| GET | `/api/leads?q=&prio=&stage=&pic=&kat=` | Daftar prospek dengan filter & pencarian di server | `/api/state` memuat semua data sekaligus; berat jika data banyak (NFR-05) |
-| GET | `/api/leads/:no` | Detail satu prospek | Halaman detail bisa dibuka langsung lewat URL |
-| GET | `/api/dashboard` | Statistik siap pakai: total, per kategori, funnel, konversi, rata-rata waktu respons, jumlah lewat/mendekati SLA | FR-07, FR-16; angka konsisten dengan TC-19 |
-| GET | `/api/clients`, `/api/clients/:id` | Profil klien + daftar inquiry-nya | FR-15 |
-| GET | `/api/reminders` | Pengingat milik pengguna yang jatuh tempo | FR-14 |
-| POST | `/api/leads/:no/stage` (ubah) | Tambah `{ hasil: "won"\|"lost", alasan }` untuk tahap akhir | FR-13: Won/Lost + alasan Lost wajib |
-| GET | `/api/status` (ubah) | Tambah `lampiran` dan `pesan` terakhir dari tim | FR-10 |
-
-Bentuk response tambahan di atas akan ditulis di sini setelah disepakati.
+## B. Catatan
+- Endpoint yang sebelumnya "usulan" sudah banyak diimplementasikan (options, leads list/detail, dashboard, clients, reminders, status lampiran/pesan, captcha, legal checklist, kontak, merge klien, nilai estimasi/perkiraan closing).
+- Frontend React CRM masih memakai sebagian mock/endpoints lama; sinkronisasi kontrak menyusul.

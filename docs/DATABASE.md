@@ -7,6 +7,10 @@ Skema database CRM-lite dan akun staf PT Indo Buana Berkah. Sumber kebenaran ada
 |---|---|
 | `001_skema_awal.sql` | 14 tabel, indeks, trigger `diperbarui_pada`, fungsi `epoch_ms()`, 3 view |
 | `002_data_referensi.sql` | Tahapan pipeline, 9 kategori layanan, aturan skor v2, aturan prioritas dan SLA |
+| `003_peningkatan_crm_keamanan.sql` | Hasil deal/nilai estimasi, notifikasi, rate-limit/login lock persisten |
+| `004_scoring_volume_pesan_tiket.sql` | `volume` inquiry, `ticket_messages`, bobot volume/scoring Tabel 8 |
+| `005_p2_legal_retensi_kontak.sql` | Kedaluwarsa kode status, anonimisasi/retensi UU PDP, `retensi_catatan`, `contacts`, `legal_checklist`, `captcha_challenges`, batas PDF/DOCX |
+| `006_p3_client_profile_closing_merge.sql` | Profil klien B2B (`alamat/kota/bidang_usaha/situs_web`), `perkiraan_closing`, view diperbarui |
 | `seeds/akun-demo.sql` | Akun dummy (Owner, Manajer, 2 PIC) dengan password tetap, di-hash bcrypt oleh `pgcrypto` |
 
 Migrasi dijalankan otomatis oleh `npm start`, atau manual dengan `npm run db:migrate`. Yang sudah jalan
@@ -54,14 +58,18 @@ erDiagram
 ### Data CRM
 | Tabel | Isi |
 |---|---|
-| `clients` | Profil instansi (nama unik, jenis BUMN/BUMD/Swasta). Satu instansi bisa punya banyak inquiry |
-| `inquiries` | Isi formulir: nomor tiket `IBB-YYMM-NNNN`, kontak, kategori, target, anggaran, keterangan, jadwal, persetujuan UU PDP beserta waktunya, sumber, hash kode akses |
-| `attachments` | Metadata lampiran KAK/TOR (nama asli, nama acak di `data/uploads/`, tipe, ukuran) |
-| `leads` | Prospek dari tiap inquiry: PIC, skor, prioritas, tahapan, batas SLA, respons pertama, rincian skor (`jsonb`) |
+| `clients` | Profil instansi B2B (nama unik, jenis BUMN/BUMD/Swasta, alamat, kota, bidang usaha, situs web). Satu instansi bisa punya banyak inquiry; klien ganda bisa digabung |
+| `contacts` | Kontak per klien (nama, jabatan, email, telepon, utama). Satu klien bisa punya beberapa kontak; kontak utama inquiry ikut dibuat otomatis |
+| `inquiries` | Isi formulir: nomor tiket `IBB-YYMM-NNNN`, kontak, kategori, target, anggaran, volume, keterangan, jadwal, persetujuan UU PDP + waktu, sumber, hash kode akses, `kode_kedaluwarsa`, penanda anonimisasi/penghapusan/retensi |
+| `attachments` | Metadata lampiran PDF/DOCX (nama asli, nama acak di `data/uploads/`, tipe, ukuran) |
+| `leads` | Prospek dari tiap inquiry: PIC, skor, prioritas, tahapan, batas SLA, respons pertama, rincian skor (`jsonb`), hasil/alas an kalah, `nilai_estimasi`, `perkiraan_closing` |
+| `legal_checklist` | Checklist kelengkapan legal per inquiry (akta/NIB/NPWP/SPPKP/penawaran/kontrak) + status/catatan |
+| `ticket_messages` | Pesan tim untuk portal status tiket |
 | `stage_history` | Riwayat perpindahan tahapan, siapa dan kapan |
 | `activities` | Catatan PIC (email, telepon/WA, rapat, catatan) dan pengingat |
-| `audit_log` | Jejak aksi staf (login, ubah tahapan, ubah pengaturan, kelola pengguna) |
+| `audit_log` | Jejak aksi staf (login, ubah tahapan, ubah pengaturan, kelola pengguna, buka detail, ekspor, anonimisasi/hapus) |
 | `outbox` | Salinan setiap email yang dikirim atau dicatat (bila SMTP belum diisi) |
+| `captcha_challenges` | Challenge captcha sekali pakai (hash jawaban, kedaluwarsa, dipakai_pada) |
 
 Menghapus satu baris `inquiries` ikut menghapus prospek, riwayat, aktivitas, dan data lampirannya
 (untuk permintaan penghapusan data pribadi). Berkas lampiran di `data/uploads/` dihapus manual.
