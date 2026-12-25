@@ -22,27 +22,50 @@ const rejectUnauthorized = process.env.PGSSL_STRICT ? process.env.PGSSL_STRICT !
 const pool = new Pool({
   connectionString: DATABASE_URL,
   max: Number(process.env.PG_POOL_MAX) || 10,
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 10000,
   ssl: wantsSsl ? { rejectUnauthorized } : undefined,
 });
 pool.on('error', (e) => console.error('Koneksi PostgreSQL bermasalah:', e.message));
 
+const isTransient = (e) => {
+  const code = e && (e.code || (e.cause && e.cause.code));
+  return code === 'ECONNRESET' || code === 'EPIPE' || code === 'ETIMEDOUT'
+    || code === '57P01' || code === '57P02' || code === '57P03'
+    || code === '08000' || code === '08003' || code === '08006';
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 // Semua helper menerima `c` opsional: klien transaksi. Tanpa `c`, memakai pool.
-const query = (sql, params = [], c = pool) => c.query(sql, params);
+async function query(sql, params = [], c = pool) {
+  for (let i = 0; ; i++) {
+    try { return await c.query(sql, params); }
+    catch (e) {
+      if (c !== pool || !isTransient(e) || i >= 2) throw e;
+      await sleep(100 * (i + 1));
+    }
+  }
+}
 const all = async (sql, params, c) => (await query(sql, params, c)).rows;
 const one = async (sql, params, c) => (await query(sql, params, c)).rows[0] || null;
 
 async function tx(fn) {
-  const c = await pool.connect();
-  try {
-    await c.query('begin');
-    const r = await fn(c);
-    await c.query('commit');
-    return r;
-  } catch (e) {
-    await c.query('rollback').catch(() => {});
-    throw e;
-  } finally {
-    c.release();
+  for (let attempt = 0; ; attempt++) {
+    const c = await pool.connect();
+    let committed = false;
+    try {
+      await c.query('begin');
+      const r = await fn(c);
+      await c.query('commit');
+      committed = true;
+      return r;
+    } catch (e) {
+      await c.query('rollback').catch(() => {});
+      if (!committed && attempt < 2 && isTransient(e)) { await sleep(100 * (attempt + 1)); continue; }
+      throw e;
+    } finally {
+      c.release();
+    }
   }
 }
 

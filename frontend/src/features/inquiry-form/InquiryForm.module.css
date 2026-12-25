@@ -32,6 +32,31 @@
   overflow: hidden;
 }
 
+.captchaField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  grid-column: 1 / -1;
+}
+
+.captchaBox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.captchaBox img {
+  display: block;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.captchaPlaceholder {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .submit {
   justify-self: start;
 }

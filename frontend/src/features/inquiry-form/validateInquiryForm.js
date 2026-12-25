@@ -12,9 +12,10 @@ export const INQUIRY_LIMITS = {
   institutionMaxLength: 150,
   descriptionMaxLength: 3000,
   attachmentMaxMegabytes: 5,
+  volumeMax: 1000000000,
 };
 
-export const ATTACHMENT_EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
+export const ATTACHMENT_EXTENSIONS = ['pdf', 'docx'];
 export const ATTACHMENT_ACCEPT = ATTACHMENT_EXTENSIONS.map((extension) => `.${extension}`).join(',');
 
 export function validateAttachment(file) {
@@ -23,7 +24,7 @@ export function validateAttachment(file) {
   }
   const extension = file.name.split('.').pop().toLowerCase();
   if (!ATTACHMENT_EXTENSIONS.includes(extension)) {
-    return 'Berkas harus berformat PDF, DOC, DOCX, XLS, atau XLSX.';
+    return 'Berkas harus berformat PDF atau DOCX.';
   }
   if (file.size > INQUIRY_LIMITS.attachmentMaxMegabytes * BYTES_PER_MEGABYTE) {
     return `Ukuran berkas maksimal ${INQUIRY_LIMITS.attachmentMaxMegabytes} MB.`;
@@ -42,6 +43,17 @@ function validateEmail(email) {
   return undefined;
 }
 
+function validateVolume(volume) {
+  const trimmed = volume.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (!/^\d+$/.test(trimmed) || Number(trimmed) > INQUIRY_LIMITS.volumeMax) {
+    return 'Jumlah kebutuhan harus berupa bilangan bulat nonnegatif (maksimal 1.000.000.000).';
+  }
+  return undefined;
+}
+
 /** Mengembalikan objek { namaField: pesan } berisi field yang belum valid saja. */
 export function validateInquiryForm(values, attachment) {
   const errors = {
@@ -51,8 +63,10 @@ export function validateInquiryForm(values, attachment) {
     jenis: values.jenis ? undefined : 'Pilih jenis instansi.',
     kategori: values.kategori ? undefined : 'Pilih kategori kebutuhan.',
     target: values.target ? undefined : 'Pilih target waktu mulai.',
+    volume: validateVolume(values.volume),
     keterangan: values.keterangan.trim() ? undefined : 'Jelaskan kebutuhan Anda.',
     lampiran: validateAttachment(attachment),
+    captcha: values.captcha?.trim() ? undefined : 'Masukkan kode keamanan yang ditampilkan.',
     persetujuan: values.persetujuan
       ? undefined
       : 'Centang persetujuan agar kami boleh memakai data ini untuk menindaklanjuti kebutuhan Anda.',

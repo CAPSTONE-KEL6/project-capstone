@@ -1,5 +1,5 @@
 /*
- * GET /api/status?no=&kode= (docs/API.md). Mengembalikan { no, kat, created, stage, jadwal }.
+ * GET /api/status?no=&kode= (docs/API.md). Mengembalikan { no, kat, created, stage, jadwal, lampiran, pesan }.
  * Server membalas 404/429 dengan { error } yang boleh ditampilkan langsung ke pengguna.
  */
 const UNREACHABLE_MESSAGE =

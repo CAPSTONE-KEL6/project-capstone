@@ -52,6 +52,7 @@ Kirim formulir inquiry. **multipart/form-data**. Rate limit 10 per jam per IP.
 |---|---|---|
 | `nama`, `email`, `instansi`, `jenis`, `kategori`, `target`, `keterangan` | Ya | |
 | `anggaran`, `jadwal` | Tidak | string kosong jika tidak dipilih |
+| `volume` | Tidak | bilangan bulat ≥ 0 (jumlah kartu/chip dll.); kosong = 0 poin |
 | `persetujuan` | Ya | harus string `"true"` |
 | `lampiran` | Tidak | 1 berkas, maks. 5 MB, PDF/DOC/DOCX/XLS/XLSX |
 | `website` | **Jangan diisi** | honeypot anti-bot, sembunyikan dari pengguna |
@@ -60,7 +61,17 @@ Response: `{ "no": "IBB-2611-0001", "kode": "A1B2C3D4E5" }`. Tampilkan keduanya 
 
 #### `GET /api/status?no=...&kode=...`
 Cek status tiket. Rate limit 30 per 10 menit.
-Response: `{ no, kat, created, stage, jadwal }`. 404 jika tiket/kode salah.
+Response: `{ no, kat, created, stage, jadwal, lampiran, pesan }`, dengan `lampiran: [{ nama, tipe, ukuran_kb }]` dan `pesan: [{ pengirim, isi, waktu }]` (FR-10). 404 jika tiket/kode salah.
+
+#### `GET /api/options`
+Publik. Response: `{ kategori: [string], jenis: [string], tgt: [string], ang: [string], jadwal: [string], sumber: [string], jenisAktivitas: [string], hasil: [string] }`.
+
+```
+{
+  "kategori": ["Pengembangan Perangkat Lunak", "..."],
+  "jenis": ["BUMN", "Swasta", "BUMD"]
+}
+```
 
 ### Autentikasi
 
@@ -112,6 +123,7 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hany
 | POST | `/api/leads/:no/activities` | manajer, pic pemilik | `{ jenis, catatan, pengingat? }` | `{ ok }` |
 | POST | `/api/leads/:no/activities/:aid/done` | manajer, pic pemilik | – | `{ ok }` |
 | POST | `/api/leads/:no/email` | manajer, pic pemilik | `{ subjek, isi }` | `{ status }` (terkirim / dicatat di outbox) |
+| POST | `/api/leads/:no/messages` | manajer, pic pemilik, admin | `{ isi }` (1–2000 karakter) | `{ ok: true, pesan }` (tampil di portal status) |
 | GET | `/api/leads/:no/file` | semua yang login | – | unduhan berkas |
 | GET | `/api/export.csv` | semua yang login | – | unduhan CSV |
 
@@ -125,16 +137,18 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hany
 **Bentuk `Config` (saat ini):**
 ```json
 {
-  "tgt": { "Dalam 1 bulan": 30, "1 sampai 3 bulan": 20, "Lebih dari 3 bulan": 10 },
-  "ang": { "Di atas Rp500 juta": 25, "Rp100 juta sampai Rp500 juta": 20, "Di bawah Rp100 juta": 15, "": 5 },
-  "ketStrongMin": 120, "ketMin": 80, "ketShortMin": 40,
-  "ketPts": 20, "ketStrongPts": 25, "ketShortPts": 10,
-  "katHigh": 20, "katLow": 10, "katOther": 10,
+  "tgt": { "Dalam 1 bulan": 25, "1 sampai 3 bulan": 15, "Lebih dari 3 bulan": 5 },
+  "ang": { "Di atas Rp500 juta": 25, "Rp100 juta sampai Rp500 juta": 15, "Di bawah Rp100 juta": 8, "": 0 },
+  "jenis": { "BUMN": 40, "Swasta": 25, "BUMD": 20 },
+  "volHighMin": 10000, "volHighPts": 10, "volMidMin": 1000, "volMidPts": 5, "volLowPts": 0,
+  "ketStrongMin": 80, "ketMin": 80, "ketShortMin": 0,
+  "ketPts": 10, "ketStrongPts": 10, "ketShortPts": 0,
+  "katHigh": 10, "katLow": 5, "katOther": 5,
   "hi": 70, "mid": 40,
   "sla": { "Tinggi": 2, "Sedang": 8, "Rendah": 16 }
 }
 ```
-SLA dalam **jam kerja** (Senin–Jumat 09.00–17.00).
+SLA dalam **jam kerja** (Senin–Jumat 09.00–17.00). Skor total dihitung dari komponen Tabel 8 dan di-cap 100.
 
 ---
 
