@@ -31,7 +31,7 @@ Jalankan `npm run seed:demo` sekali pada database kosong. Akun dan passwordnya t
 
 | Peran | Email | Password | Halaman setelah login |
 |---|---|---|---|
-| Admin (Owner) | `admin@gmail.com` | `adminibb123` | `STAFF_PATH_ADMIN` |
+| Admin (Owner) | `owner@gmail.com` | `owneribb123` | `STAFF_PATH_ADMIN` |
 | Manajer | `manajer@gmail.com` | `manajeribb123` | `STAFF_PATH_MANAJER` |
 | PIC | `pic@gmail.com` | `picibb123` | `STAFF_PATH_PIC` |
 | PIC | `pic2@gmail.com` | `picibb123` | `STAFF_PATH_PIC` |

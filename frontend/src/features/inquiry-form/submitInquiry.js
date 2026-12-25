@@ -7,11 +7,14 @@ const UNREACHABLE_MESSAGE =
 
 export class InquirySubmitError extends Error {}
 
-export async function submitInquiry(values, attachment) {
+export async function submitInquiry(values, attachment, captcha) {
   const formData = new FormData();
-  Object.entries(values).forEach(([field, value]) => {
+  const { captcha: captchaJawaban, ...fields } = values;
+  Object.entries(fields).forEach(([field, value]) => {
     formData.append(field, typeof value === 'boolean' ? String(value) : value.trim());
   });
+  formData.append('captcha_id', captcha.id);
+  formData.append('captcha_jawaban', captchaJawaban.trim());
   if (attachment) {
     formData.append('lampiran', attachment);
   }

@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PaperPlaneTilt } from '@phosphor-icons/react';
 import { useLocation } from 'react-router';
 import { Alert, Button, Checkbox, FileField, Select, Textarea, TextField } from '../../design-system/index.js';
 import {
   budgetOptions,
-  categoryOptions,
   consultationScheduleOptions,
   institutionTypeOptions,
   startTargetOptions,
+  toOptions,
 } from '../../content/inquiryOptions.js';
 import { InquirySuccess } from './InquirySuccess.jsx';
 import { submitInquiry } from './submitInquiry.js';
@@ -21,11 +21,13 @@ const EMPTY_VALUES = {
   jenis: '',
   kategori: '',
   target: '',
+  volume: '',
   anggaran: '',
   keterangan: '',
   jadwal: '',
   persetujuan: false,
   website: '',
+  captcha: '',
 };
 
 /**
@@ -44,6 +46,51 @@ export function InquiryForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
   const [submittedTicket, setSubmittedTicket] = useState(null);
+  const [categoryOptions, setCategoryOptions] = useState([]);
+  const [optionsError, setOptionsError] = useState('');
+  const [captcha, setCaptcha] = useState({ id: '', svg: '' });
+  const [captchaError, setCaptchaError] = useState('');
+
+  const loadCaptcha = useCallback(async () => {
+    setCaptchaError('');
+    try {
+      const response = await fetch('/api/captcha', { headers: { Accept: 'application/json' } });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.id || !body?.svg) throw new Error('Kode keamanan belum tersedia.');
+      setCaptcha({ id: body.id, svg: body.svg });
+      setValues((currentValues) => ({ ...currentValues, captcha: '' }));
+    } catch {
+      setCaptcha({ id: '', svg: '' });
+      setCaptchaError('Kode keamanan belum dapat dimuat. Muat ulang halaman atau coba lagi nanti.');
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCaptcha();
+  }, [loadCaptcha]);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/options', { headers: { Accept: 'application/json' } })
+      .then(async (response) => {
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !Array.isArray(body?.kategori)) {
+          throw new Error('Daftar kategori belum tersedia.');
+        }
+        if (active) {
+          setCategoryOptions(toOptions(body.kategori));
+          setOptionsError('');
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setOptionsError('Daftar kategori layanan belum dapat dimuat. Muat ulang halaman atau coba lagi nanti.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (preselectedCategory) {
@@ -89,11 +136,21 @@ export function InquiryForm() {
       return;
     }
 
+    if (optionsError || categoryOptions.length === 0) {
+      setServerError(optionsError || 'Daftar kategori layanan belum tersedia.');
+      return;
+    }
+    if (captchaError || !captcha.id) {
+      setServerError(captchaError || 'Kode keamanan belum tersedia.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      setSubmittedTicket({ ...(await submitInquiry(values, attachment)), email: values.email.trim() });
+      setSubmittedTicket({ ...(await submitInquiry(values, attachment, captcha)), email: values.email.trim() });
     } catch (error) {
       setServerError(error.message);
+      loadCaptcha();
     } finally {
       setIsSubmitting(false);
     }
@@ -105,6 +162,7 @@ export function InquiryForm() {
     setErrors({});
     setHasTriedSubmit(false);
     setSubmittedTicket(null);
+    loadCaptcha();
   }
 
   if (submittedTicket) {
@@ -142,6 +200,25 @@ export function InquiryForm() {
           options={institutionTypeOptions}
           {...bindField('jenis')}
         />
+        <div className={styles.captchaField}>
+          <TextField
+            label="Kode keamanan"
+            autoComplete="off"
+            maxLength={8}
+            placeholder="Ketik 4 karakter"
+            {...bindField('captcha')}
+          />
+          <div className={styles.captchaBox}>
+            {captcha.svg ? (
+              <img src={captcha.svg} alt="Kode keamanan" width="176" height="56" />
+            ) : (
+              <span className={styles.captchaPlaceholder}>Kode belum tersedia</span>
+            )}
+            <Button variant="secondary" size="sm" onClick={loadCaptcha} disabled={isSubmitting}>
+              Ganti kode
+            </Button>
+          </div>
+        </div>
       </fieldset>
 
       <fieldset className={styles.group} disabled={isSubmitting}>
@@ -158,6 +235,17 @@ export function InquiryForm() {
           placeholder="Pilih target waktu"
           options={startTargetOptions}
           {...bindField('target')}
+        />
+        <TextField
+          label="Jumlah / volume kebutuhan"
+          isOptional
+          type="number"
+          inputMode="numeric"
+          min="0"
+          max={INQUIRY_LIMITS.volumeMax}
+          step="1"
+          hint="Misalnya jumlah kartu atau chip yang dibutuhkan."
+          {...bindField('volume')}
         />
         <Select
           label="Perkiraan anggaran"
@@ -176,7 +264,7 @@ export function InquiryForm() {
         <FileField
           label="Lampiran KAK/TOR"
           isOptional
-          hint={`PDF, DOC, DOCX, XLS, atau XLSX, maksimal ${INQUIRY_LIMITS.attachmentMaxMegabytes} MB.`}
+          hint={`PDF atau DOCX, maksimal ${INQUIRY_LIMITS.attachmentMaxMegabytes} MB.`}
           accept={ATTACHMENT_ACCEPT}
           file={attachment}
           onFileChange={changeAttachment}
@@ -215,6 +303,8 @@ export function InquiryForm() {
         sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
       </Checkbox>
 
+      {optionsError && <Alert tone="danger">{optionsError}</Alert>}
+      {captchaError && <Alert tone="danger">{captchaError}</Alert>}
       {serverError && <Alert tone="danger">{serverError}</Alert>}
 
       <Button

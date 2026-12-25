@@ -10,7 +10,7 @@ const { one, query, migrate, pool } = L.db;
   await migrate();
   const adaProspek = (await one('select count(*) c from inquiries')).c > 0;
   const akun = [
-    ['Owner IBB', 'admin@gmail.com', 'admin', 'adminibb123'],
+    ['Owner IBB', 'owner@gmail.com', 'admin', 'owneribb123'],
     ['Manajer IBB', 'manajer@gmail.com', 'manajer', 'manajeribb123'],
     ['PIC 1', 'pic@gmail.com', 'pic', 'picibb123'],
     ['PIC 2', 'pic2@gmail.com', 'pic', 'picibb123'],

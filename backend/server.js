@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
@@ -73,24 +73,54 @@ const str = (v, max) => String(v ?? '').trim().slice(0, max);
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 120;
 const num = (v) => (v === '' || v == null ? null : Number(v));
 async function clean(b, manual) {
-  const d = { nama: str(b.nama, 100), email: str(b.email, 120).toLowerCase(), instansi: str(b.instansi, 150), jenis: str(b.jenis, 20), kat: str(b.kategori ?? b.kat, 60), tgt: str(b.target ?? b.tgt, 30), ang: str(b.anggaran ?? b.ang, 40), ket: str(b.keterangan ?? b.ket, 3000), jadwal: str(b.jadwal, 40), sumber: manual ? str(b.sumber, 20) : 'Formulir web' };
+  const rawVolume = b.volume ?? b.jumlah;
+  const volumeStr = str(rawVolume, 20);
+  const volume = volumeStr === '' ? null : Number(volumeStr);
+  const d = { nama: str(b.nama, 100), email: str(b.email, 120).toLowerCase(), instansi: str(b.instansi, 150), jenis: str(b.jenis, 20), kat: str(b.kategori ?? b.kat, 60), tgt: str(b.target ?? b.tgt, 30), ang: str(b.anggaran ?? b.ang, 40), ket: str(b.keterangan ?? b.ket, 3000), jadwal: str(b.jadwal, 40), volume, sumber: manual ? str(b.sumber, 20) : 'Formulir web' };
   if (!d.nama || !d.instansi || !d.ket) return { error: 'Lengkapi seluruh kolom wajib.' };
   if (!emailOk(d.email)) return { error: 'Format email tidak valid.' };
+  if (volume !== null && (!Number.isInteger(volume) || volume < 0 || volume > 1000000000)) return { error: 'Jumlah kebutuhan harus berupa bilangan bulat nonnegatif.' };
   if (!LISTS.jenis.includes(d.jenis) || !LISTS.tgt.includes(d.tgt) || !LISTS.ang.includes(d.ang) || !LISTS.jadwal.includes(d.jadwal) || !LISTS.sumber.includes(d.sumber)) return { error: 'Pilihan formulir tidak valid.' };
   if (!(await L.categoryByName(d.kat))) return { error: 'Pilihan formulir tidak valid.' };
   return { d };
 }
-const MAGIC = { pdf: (b) => b.slice(0, 4).toString() === '%PDF', docx: (b) => b[0] === 0x50 && b[1] === 0x4b, xlsx: (b) => b[0] === 0x50 && b[1] === 0x4b, doc: (b) => b.slice(0, 4).toString('hex') === 'd0cf11e0', xls: (b) => b.slice(0, 4).toString('hex') === 'd0cf11e0' };
+function zipHasEntry(b, target) {
+  if (b.length < 22 || !(b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04)) return false;
+  let eocd = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) {
+    if (b.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return false;
+  const count = b.readUInt16LE(eocd + 10);
+  let off = b.readUInt32LE(eocd + 16);
+  for (let n = 0; n < count && off + 46 <= b.length; n++) {
+    if (b.readUInt32LE(off) !== 0x02014b50) return false;
+    const nameLen = b.readUInt16LE(off + 28), extra = b.readUInt16LE(off + 30), comment = b.readUInt16LE(off + 32);
+    if (b.slice(off + 46, off + 46 + nameLen).toString('utf8') === target) return true;
+    off += 46 + nameLen + extra + comment;
+  }
+  return false;
+}
+const MAGIC = {
+  pdf: (b) => b.slice(0, 5).toString() === '%PDF-',
+  docx: (b) => zipHasEntry(b, 'word/document.xml'),
+};
 function saveFile(f) {
   if (!f) return null;
   const ext = path.extname(f.originalname).slice(1).toLowerCase();
-  if (!MAGIC[ext]) throw Object.assign(new Error('Dokumen harus berformat PDF, DOC, DOCX, XLS, atau XLSX.'), { status: 400 });
+  if (!MAGIC[ext]) throw Object.assign(new Error('Dokumen harus berformat PDF atau DOCX.'), { status: 400 });
   if (!MAGIC[ext](f.buffer)) throw Object.assign(new Error('Isi berkas tidak sesuai dengan formatnya.'), { status: 400 });
   const simpan = crypto.randomBytes(16).toString('hex') + '.' + ext;
   fs.writeFileSync(path.join(UPLOADS, simpan), f.buffer, { mode: 0o600 });
   return { nama: path.basename(f.originalname).replace(/[^\w.\- ]/g, '_').slice(0, 120), simpan, tipe: ext, size: f.size };
 }
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 20 } });
+
+app.get('/api/captcha', async (req, res) => {
+  const t = await L.throttleHit('cap:' + req.ip, 40, 600e3);
+  if (t.limited) return tooMany(res, t.retryAfterMs);
+  res.json(await L.newCaptcha(req.ip));
+});
 
 app.post('/api/inquiries', (req, res, next) => {
   upload.single('lampiran')(req, res, (err) => {
@@ -104,6 +134,9 @@ app.post('/api/inquiries', (req, res, next) => {
     if (t.limited) return tooMany(res, t.retryAfterMs);
     if (req.body.website) return res.json({ no: 'IBB-0000-0000', kode: 'XXXXXXXXXX' });
     if (req.body.persetujuan !== 'true') return res.status(400).json({ error: 'Persetujuan penggunaan data wajib dicentang.' });
+    if (!(await L.verifyCaptcha(req.body.captcha_id, req.body.captcha_jawaban))) {
+      return res.status(400).json({ error: 'Kode keamanan salah atau sudah kedaluwarsa. Muat ulang kode lalu coba lagi.' });
+    }
     const v = await clean(req.body, false);
     if (v.error) return res.status(400).json({ error: v.error });
     file = saveFile(req.file);
@@ -123,11 +156,19 @@ app.get('/api/status', async (req, res) => {
   const t = await L.throttleHit('st:' + req.ip, 30, 600e3);
   if (t.limited) return tooMany(res, t.retryAfterMs);
   const no = str(req.query.no, 20).toUpperCase(), kode = str(req.query.kode, 20).toUpperCase();
-  const r = await one(`select i.kode_hash h, i.nomor_tiket no, k.nama kat, epoch_ms(i.dibuat_pada) created, i.jadwal, l.tahapan stage
+  const r = await one(`select i.id iid, i.kode_hash h, i.nomor_tiket no, k.nama kat, epoch_ms(i.dibuat_pada) created,
+    epoch_ms(i.kode_kedaluwarsa) kedaluwarsa, i.dihapus_pada, i.jadwal, l.tahapan stage
     from inquiries i join leads l on l.inquiry_id=i.id join service_categories k on k.id=i.kategori_id where i.nomor_tiket=$1`, [no]);
-  const ok = r && crypto.timingSafeEqual(Buffer.from(r.h), Buffer.from(L.sha(kode)));
+  const ok = r && !r.dihapus_pada && crypto.timingSafeEqual(Buffer.from(r.h), Buffer.from(L.sha(kode)));
   if (!ok) return res.status(404).json({ error: 'Tiket tidak ditemukan. Periksa nomor tiket dan kode akses pada email konfirmasi.' });
-  res.json({ no: r.no, kat: r.kat, created: r.created, stage: r.stage, jadwal: r.jadwal });
+  if (r.kedaluwarsa < Date.now()) return res.status(410).json({ error: 'Tautan status sudah kedaluwarsa. Silakan hubungi tim kami.' });
+  const lampiran = await all('select nama_berkas nama, tipe, ukuran_kb from attachments where inquiry_id=$1 order by id', [r.iid]);
+  const pesan = await L.ticketMessages(r.iid);
+  res.json({ no: r.no, kat: r.kat, created: r.created, stage: r.stage, jadwal: r.jadwal, kedaluwarsa: r.kedaluwarsa, lampiran, pesan });
+});
+
+app.get('/api/options', async (_req, res) => {
+  res.json({ kategori: (await L.categories()).map((x) => x.nama), ...LISTS });
 });
 
 app.post('/api/login', async (req, res) => {
@@ -182,9 +223,6 @@ app.get('/api/state', auth(), async (req, res) => {
   res.json({ me: u, leads: await L.leadsFor(u), logs, cfg: await L.getCfg(), users, options: { kategori: (await L.categories()).map((x) => x.nama), ...LISTS } });
 });
 
-app.get('/api/options', auth(), async (_req, res) => {
-  res.json({ kategori: (await L.categories()).map((x) => x.nama), ...LISTS });
-});
 app.get('/api/leads', auth(), async (req, res) => {
   const f = { q: str(req.query.q, 120), prio: str(req.query.prio, 10), stage: req.query.stage, pic: req.query.pic, unassigned: req.query.unassigned === '1', kat: str(req.query.kat, 60), hasil: str(req.query.hasil, 10), limit: req.query.limit, offset: req.query.offset };
   res.json(await L.listLeads(req.user, f));
@@ -192,6 +230,7 @@ app.get('/api/leads', auth(), async (req, res) => {
 app.get('/api/leads/:no', auth(), async (req, res) => {
   const l = await L.leadByNo(req.params.no);
   if (!l || (req.user.peran === 'pic' && l.picId !== req.user.id)) return res.status(404).json({ error: 'Prospek tidak ditemukan.' });
+  await L.audit(req.user.nama, 'Detail prospek dibuka', l.instansi, l.no, undefined, req.user.id);
   res.json(l);
 });
 app.get('/api/dashboard', auth(), async (req, res) => res.json(await L.dashboard(req.user)));
@@ -206,17 +245,42 @@ app.get('/api/clients', auth(), async (req, res) => {
     group by c.id order by inquiry_terakhir desc nulls last`, req.user.peran === 'pic' ? [req.user.id] : []);
   res.json({ items: rows });
 });
+async function clientAccess(id, user) {
+  if (!Number.isInteger(id)) return null;
+  const own = user.peran === 'pic' ? 'and exists(select 1 from leads l join inquiries i on i.id=l.inquiry_id where i.client_id=c.id and l.pic_id=$2)' : '';
+  return one(`select c.id, c.nama_instansi nama, c.jenis_instansi jenis from clients c where c.id=$1 ${own}`,
+    user.peran === 'pic' ? [id, user.id] : [id]);
+}
 app.get('/api/clients/:id', auth(), async (req, res) => {
   const id = Number(req.params.id);
+  const c = await clientAccess(id, req.user);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Klien tidak valid.' });
-  const own = req.user.peran === 'pic' ? 'and exists(select 1 from leads l join inquiries i on i.id=l.inquiry_id where i.client_id=c.id and l.pic_id=$2)' : '';
-  const params = req.user.peran === 'pic' ? [id, req.user.id] : [id];
-  const c = await one(`select c.id, c.nama_instansi nama, c.jenis_instansi jenis from clients c where c.id=$1 ${own}`, params);
   if (!c) return res.status(404).json({ error: 'Klien tidak ditemukan.' });
+  const params = req.user.peran === 'pic' ? [id, req.user.id] : [id];
   const leads = await all(`select i.nomor_tiket no, k.nama kat, l.tahapan stage, l.prioritas prio, l.skor, epoch_ms(i.dibuat_pada) created
     from inquiries i join leads l on l.inquiry_id=i.id join service_categories k on k.id=i.kategori_id
     where i.client_id=$1 ${req.user.peran === 'pic' ? 'and l.pic_id=$2' : ''} order by i.dibuat_pada desc`, params);
-  res.json({ ...c, leads });
+  res.json({ ...c, leads, contacts: await L.contactsFor(id) });
+});
+app.get('/api/clients/:id/contacts', auth(), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Klien tidak valid.' });
+  if (!(await clientAccess(id, req.user))) return res.status(404).json({ error: 'Klien tidak ditemukan.' });
+  res.json({ items: await L.contactsFor(id) });
+});
+app.post('/api/clients/:id/contacts', auth('manajer', 'pic'), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Klien tidak valid.' });
+  if (!(await clientAccess(id, req.user))) return res.status(404).json({ error: 'Klien tidak ditemukan.' });
+  res.status(201).json(await L.addContact(id, req.body, req.user));
+});
+app.delete('/api/contacts/:id', auth('manajer', 'pic'), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Kontak tidak valid.' });
+  const c = await one('select client_id "clientId" from contacts where id=$1', [id]);
+  if (!c || !(await clientAccess(c.clientId, req.user))) return res.status(404).json({ error: 'Kontak tidak ditemukan.' });
+  await L.removeContact(id, req.user);
+  res.json({ ok: true });
 });
 
 app.post('/api/leads', auth('manajer', 'pic'), async (req, res) => {
@@ -306,12 +370,44 @@ app.post('/api/leads/:no/email', auth('manajer', 'pic'), async (req, res) => {
   res.json({ status });
 });
 
+app.post('/api/leads/:no/messages', auth('manajer', 'pic', 'admin'), async (req, res) => {
+  const l = await getLead(req, res); if (!l) return;
+  if (req.user.peran === 'pic' && l.pic_id !== req.user.id) return res.status(403).json({ error: 'Tidak berwenang.' });
+  const isi = str(req.body.isi, 2000);
+  if (!isi) return res.status(400).json({ error: 'Isi pesan wajib diisi.' });
+  const msg = await L.addTicketMessage(l.iid, req.user, isi);
+  await L.tx(async (c) => {
+    await act(l, req.user, 'Catatan', `Pesan portal status: ${isi}`.slice(0, 1000), c);
+    await L.audit(req.user.nama, 'Pesan portal status', '', req.params.no, c, req.user.id);
+  });
+  res.json({ ok: true, pesan: msg });
+});
+
 app.get('/api/leads/:no/file', auth(), async (req, res) => {
   const l = await getLead(req, res); if (!l) return;
   const f = await one('select * from attachments where inquiry_id=$1 order by id limit 1', [l.iid]);
   if (!f) return res.status(404).json({ error: 'Tidak ada dokumen.' });
   await L.audit(req.user.nama, 'Dokumen diunduh', f.nama_berkas, req.params.no, undefined, req.user.id);
   res.download(path.join(UPLOADS, f.nama_simpan), f.nama_berkas);
+});
+
+app.get('/api/leads/:no/legal', auth(), async (req, res) => {
+  const l = await getLead(req, res); if (!l) return;
+  res.json({ items: await L.legalFor(req.params.no) });
+});
+app.put('/api/leads/:no/legal', auth('manajer', 'pic'), async (req, res) => {
+  const l = await getLead(req, res); if (!l) return;
+  if (!canEdit(req.user, l)) return res.status(403).json({ error: 'Anda tidak berwenang mengubah prospek ini.' });
+  const items = Array.isArray(req.body.items) ? req.body.items : (req.body.komponen ? [req.body] : null);
+  res.json({ items: await L.setLegal(req.params.no, items, req.user) });
+});
+
+app.delete('/api/leads/:no', auth('manajer'), async (req, res) => {
+  const l = await getLead(req, res); if (!l) return;
+  const mode = str(req.body.mode, 20) || 'anonimkan';
+  if (!['anonimkan', 'hapus'].includes(mode)) return res.status(400).json({ error: 'Mode harus anonimkan atau hapus.' });
+  await L.anonymizeInquiry(req.params.no, mode, req.user.nama, str(req.body.alasan, 200), req.user.id);
+  res.json({ ok: true, mode, no: req.params.no });
 });
 
 app.get('/api/export.csv', auth(), async (req, res) => {
@@ -337,12 +433,12 @@ app.post('/api/leads/import', auth('manajer', 'pic'), async (req, res) => {
   res.json({ ok: true, count: validRows.length });
 });
 
-const NUM_KEYS = [...L.KET_KEYS, ...L.KAT_KEYS, 'hi', 'mid'];
+const NUM_KEYS = [...L.KET_KEYS, ...L.KAT_KEYS, ...L.VOL_KEYS, 'hi', 'mid'];
 app.put('/api/config', auth('manajer'), async (req, res) => {
-  const c = req.body.cfg, cur = await L.getCfg(), isNum = (x) => x !== null && x !== '' && Number.isFinite(+x) && +x >= 0 && +x <= 1000;
-  if (!c || !['tgt', 'ang', 'sla'].every((k) => c[k] && Object.keys(cur[k]).every((kk) => isNum(c[k][kk]))) || !NUM_KEYS.every((k) => isNum(c[k]))) return res.status(400).json({ error: 'Nilai pengaturan tidak valid.' });
+  const c = req.body.cfg, cur = await L.getCfg(), isNum = (x) => x !== null && x !== '' && Number.isFinite(+x) && +x >= 0 && +x <= 1000000000;
+  if (!c || !['tgt', 'ang', 'jenis', 'sla'].every((k) => c[k] && Object.keys(cur[k]).every((kk) => isNum(c[k][kk]))) || !NUM_KEYS.every((k) => isNum(c[k]))) return res.status(400).json({ error: 'Nilai pengaturan tidak valid.' });
   const next = { ...cur }; for (const k of NUM_KEYS) next[k] = +c[k];
-  for (const g of ['tgt', 'ang', 'sla']) { next[g] = {}; for (const k of Object.keys(cur[g])) next[g][k] = +c[g][k]; }
+  for (const g of ['tgt', 'ang', 'jenis', 'sla']) { next[g] = {}; for (const k of Object.keys(cur[g])) next[g][k] = +c[g][k]; }
   await L.tx(async (cl) => {
     await L.setCfg(next, cl);
     if (req.body.recalc) {
@@ -388,10 +484,14 @@ for (const [peran, rute] of Object.entries(STAFF_PATHS)) {
 }
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: PROD ? '1h' : 0 }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Tidak ditemukan.' }));
-app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Terjadi kesalahan pada server.' }); });
+app.use((err, req, res, next) => {
+  if (!err.status) console.error(err);
+  res.status(err.status || 500).json({ error: err.status ? err.message : 'Terjadi kesalahan pada server.' });
+});
 setInterval(() => query('delete from sessions where kedaluwarsa<now()').catch(() => {}), 3600e3).unref();
 setInterval(() => query("delete from auth_throttle where jendela_mulai < now() - interval '2 days' and (terkunci_sampai is null or terkunci_sampai < now())").catch(() => {}), 3600e3).unref();
 setInterval(() => L.sweepDueReminders().catch(() => {}), 30 * 60e3).unref();
+setInterval(() => L.sweepRetention().catch(() => {}), 6 * 3600e3).unref();
 
 app.init = init;
 if (require.main === module) {
