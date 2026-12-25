@@ -239,8 +239,8 @@ app.get('/api/notifications', auth(), async (req, res) => res.json({ items: awai
 app.post('/api/notifications/read', auth(), async (req, res) => { await L.markNotificationsRead(req.user.id); res.json({ ok: true }); });
 app.get('/api/clients', auth(), async (req, res) => {
   const own = req.user.peran === 'pic' ? 'where exists(select 1 from leads l join inquiries i on i.id=l.inquiry_id where i.client_id=c.id and l.pic_id=$1)' : '';
-  const rows = await all(`select c.id, c.nama_instansi nama, c.jenis_instansi jenis, count(i.id)::int jumlah_inquiry,
-    max(epoch_ms(i.dibuat_pada)) inquiry_terakhir
+  const rows = await all(`select c.id, c.nama_instansi nama, c.jenis_instansi jenis, c.alamat, c.kota, c.bidang_usaha "bidangUsaha", c.situs_web "situsWeb",
+    count(i.id)::int jumlah_inquiry, max(epoch_ms(i.dibuat_pada)) inquiry_terakhir
     from clients c left join inquiries i on i.client_id=c.id ${own}
     group by c.id order by inquiry_terakhir desc nulls last`, req.user.peran === 'pic' ? [req.user.id] : []);
   res.json({ items: rows });
@@ -248,7 +248,7 @@ app.get('/api/clients', auth(), async (req, res) => {
 async function clientAccess(id, user) {
   if (!Number.isInteger(id)) return null;
   const own = user.peran === 'pic' ? 'and exists(select 1 from leads l join inquiries i on i.id=l.inquiry_id where i.client_id=c.id and l.pic_id=$2)' : '';
-  return one(`select c.id, c.nama_instansi nama, c.jenis_instansi jenis from clients c where c.id=$1 ${own}`,
+  return one(`select c.id, c.nama_instansi nama, c.jenis_instansi jenis, c.alamat, c.kota, c.bidang_usaha "bidangUsaha", c.situs_web "situsWeb" from clients c where c.id=$1 ${own}`,
     user.peran === 'pic' ? [id, user.id] : [id]);
 }
 app.get('/api/clients/:id', auth(), async (req, res) => {
@@ -283,11 +283,47 @@ app.delete('/api/contacts/:id', auth('manajer', 'pic'), async (req, res) => {
   res.json({ ok: true });
 });
 
+app.put('/api/clients/:id', auth('manajer'), async (req, res) => {
+  try { res.json(await L.updateClient(Number(req.params.id), req.body || {}, req.user)); }
+  catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Gagal memperbarui profil klien.' }); }
+});
+
+app.post('/api/clients/merge', auth('manajer'), async (req, res) => {
+  try {
+    const targetId = Number(req.body.targetId ?? req.body.target_id);
+    const sourceId = Number(req.body.sourceId ?? req.body.source_id);
+    const r = await L.mergeClients(targetId, sourceId, req.user);
+    res.json({ ok: true, ...r });
+  } catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Gagal menggabungkan klien.' }); }
+});
+
 app.post('/api/leads', auth('manajer', 'pic'), async (req, res) => {
   const v = await clean(req.body, true);
   if (v.error) return res.status(400).json({ error: v.error });
   const r = await L.createInquiry(v.d, null, req.user.nama, { picId: req.user.peran === 'pic' ? req.user.id : null, userId: req.user.id });
   res.json({ no: r.no });
+});
+
+app.put('/api/leads/:no', auth('manajer', 'pic'), async (req, res) => {
+  const l = await getLead(req, res); if (!l) return;
+  if (!canEdit(req.user, l)) return res.status(403).json({ error: 'Anda tidak berwenang mengubah prospek ini.' });
+  const nilaiEstimasi = req.body.nilai_estimasi ?? req.body.nilaiEstimasi;
+  const perkiraanClosing = req.body.perkiraan_closing ?? req.body.perkiraanClosing;
+  const sets = []; const params = [l.lid];
+  if (nilaiEstimasi !== undefined) {
+    const n = nilaiEstimasi === '' || nilaiEstimasi == null ? null : Number(nilaiEstimasi);
+    if (n != null && (!Number.isFinite(n) || n < 0)) return res.status(400).json({ error: 'Nilai estimasi tidak valid.' });
+    params.push(n); sets.push(`nilai_estimasi=$${params.length}`);
+  }
+  if (perkiraanClosing !== undefined) {
+    const d = String(perkiraanClosing || '').trim();
+    if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return res.status(400).json({ error: 'Perkiraan closing harus format YYYY-MM-DD.' });
+    params.push(d || null); sets.push(`perkiraan_closing=$${params.length}`);
+  }
+  if (!sets.length) return res.status(400).json({ error: 'Tidak ada perubahan.' });
+  await query(`update leads set ${sets.join(', ')} where id=$1`, params);
+  await L.audit(req.user.nama, 'Prospek diperbarui', sets.join(', '), req.params.no, undefined, req.user.id);
+  res.json({ ok: true });
 });
 
 app.post('/api/leads/:no/stage', auth('manajer', 'pic'), async (req, res) => {
@@ -308,8 +344,8 @@ app.post('/api/leads/:no/stage', auth('manajer', 'pic'), async (req, res) => {
   }
   await L.tx(async (c) => {
     const closeFields = to === 4
-      ? ', hasil=$3, alasan_kalah=$4, nilai_estimasi=$5, ditutup_pada=now()'
-      : ", hasil=null, alasan_kalah='', nilai_estimasi=null, ditutup_pada=null";
+      ? ', hasil=$3, alasan_kalah=$4, nilai_estimasi=coalesce($5, nilai_estimasi), ditutup_pada=now()'
+      : ", hasil=null, alasan_kalah='', ditutup_pada=null";
     const params = to === 4 ? [to, l.lid, hasil, hasil === 'kalah' ? alasan : '', (nilaiEstimasi === '' || nilaiEstimasi == null ? null : Number(nilaiEstimasi))] : [to, l.lid];
     await query(`update leads set tahapan=$1, respons_pertama=coalesce(respons_pertama,now()) ${closeFields} where id=$2`, params, c);
     await query('insert into stage_history(lead_id,dari,ke,oleh,user_id) values($1,$2,$3,$4,$5)', [l.lid, ST[l.tahapan], ST[to], req.user.nama, req.user.id], c);

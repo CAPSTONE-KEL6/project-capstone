@@ -173,19 +173,21 @@ Payment gateway, keranjang belanja, transaksi pembayaran, e-signature, manajemen
 
 ## 11. Selisih kode saat ini dengan proposal (perlu keputusan PM/fullstack)
 
-| # | Topik | Proposal | Kode sekarang |
+| # | Topik | Proposal | Status kode sekarang |
 |---|---|---|---|
-| 1 | Database | Relasional; tim memilih **PostgreSQL** | **Selesai:** PostgreSQL 16 lewat `pg`, migrasi di `backend/db/migrations/` (lihat `docs/DATABASE.md`) |
-| 2 | Komponen skor | Ada **jenis instansi** (40/25/20); bobot di Tabel 8 | Tanpa jenis instansi; bobot berbeda (target 30/20/10, anggaran 25/20/15/5, keterangan bertingkat, kategori 20/10). TC-10 menghasilkan 25, bukan 35 |
-| 3 | Tahapan akhir | **Won / Lost**, alasan Lost wajib | Satu tahap `Selesai` (indeks 4), tanpa alasan |
-| 4 | Status tiket | Menampilkan tahapan, jadwal, **lampiran, pesan dari tim**; tautan berkedaluwarsa | Hanya no, kategori, tanggal, tahapan, jadwal; tidak kedaluwarsa |
-| 5 | Kategori layanan | Bisa dikonfigurasi admin (tabel `service_categories`) | **Selesai di backend:** tabel `service_categories` (kelompok skor tinggi/rendah/lainnya, bisa dinonaktifkan). Daftar di formulir React masih di `frontend/src/content/inquiryOptions.js` sampai ada `GET /api/options` |
-| 6 | Aturan skor | Tabel `scoring_rules` | **Selesai:** tabel `scoring_rules` dan `priority_rules`; API `GET /api/state` dan `PUT /api/config` tetap memakai bentuk `Config` yang sama |
-| 7 | Tipe lampiran | PDF / DOCX | PDF, DOC, DOCX, XLS, XLSX |
-| 8 | Anti-spam | Captcha | Honeypot + rate limit |
-| 9 | SLA maksimal | Wawancara: respons paling lama 24 jam | Rendah = 2 hari kerja (sesuai Tabel 9, tapi > 24 jam) |
-| 10 | Indikator manajemen | Wawancara meminta stok vs PO, SLA PO, delivery, pembayaran | Di luar ruang lingkup CRM-lite, perlu dikonfirmasi |
-| 11 | Frontend | React | HTML/JS biasa satu halaman (`backend/public/index.html`, `crm.js`) |
+| 1 | Database | PostgreSQL | Selesai: PostgreSQL, migrasi `001-006` (`docs/DATABASE.md`) |
+| 2 | Komponen skor | Jenis instansi + bobot Tabel 8 | Selesai backend: jenis/volume/keterangan/target/anggaran/kategori, cap 100, `scoring_rules/priority_rules` |
+| 3 | Tahapan akhir | Won/Lost + alasan Lost wajib | Selesai backend: `hasil menang/kalah`, `alasan_kalah` wajib saat kalah |
+| 4 | Status tiket | Lampiran, pesan tim, tautan kedaluwarsa | Selesai backend: lampiran+pesan; kode kedaluwarsa -> 410 |
+| 5 | Kategori layanan | Dapat dikonfigurasi admin | Selesai: tabel `service_categories`; form React ambil `/api/options` |
+| 6 | Aturan skor | Tabel `scoring_rules` | Selesai: `scoring_rules` + `priority_rules`, config API kompatibel |
+| 7 | Tipe lampiran | PDF / DOCX | Selesai: hanya PDF/DOCX + magic bytes |
+| 8 | Anti-spam | Captcha | Selesai: honeypot + rate limit + captcha sekali pakai |
+| 9 | SLA maksimal | Respons <= 24 jam | Perlu keputusan bisnis; teknis jam kerja (Tinggi 2j, Sedang 8j, Rendah 16j) |
+| 10 | Indikator manajemen | Stok vs PO, SLA PO, delivery, pembayaran | Di luar ruang lingkup CRM-lite |
+| 11 | Frontend | React | Paralel: frontend React ada; CRM internal juga ada di `backend/public` (shell CRM) |
+| 12 | Kontak/klien B2B | Beberapa kontak per perusahaan, profil klien lengkap, merge duplikat | Selesai backend P3: `contacts`, profil klien, merge endpoint |
+| 13 | Laporan manajer | Win rate, konversi kategori, alasan kalah, kinerja PIC/sumber | Selesai backend P3: `GET /api/dashboard` diperkaya |
 
 ## 12. Dokumen terkait
 

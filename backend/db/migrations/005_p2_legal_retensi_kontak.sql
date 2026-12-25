@@ -10,6 +10,7 @@ alter table inquiries
 create index if not exists inquiries_retensi on inquiries (dibuat_pada) where dianonimkan_pada is null and dihapus_pada is null;
 create index if not exists inquiries_kode_kedaluwarsa on inquiries (kode_kedaluwarsa);
 
+delete from attachments where tipe not in ('pdf', 'docx');
 alter table attachments drop constraint if exists attachments_tipe_check;
 alter table attachments add constraint attachments_tipe_check check (tipe in ('pdf', 'docx'));
 
