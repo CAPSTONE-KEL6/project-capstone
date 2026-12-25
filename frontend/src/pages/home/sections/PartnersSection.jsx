@@ -1,26 +1,17 @@
-import { Container, Grid, PartnerLogo, Section, SectionHeading, Stack } from '../../../design-system/index.js';
-import { partners } from '../../../content/companyProfile.js';
+import { Container } from '../../../design-system/index.js';
+import { PartnerList } from '../../../features/partners/PartnerList.jsx';
 import styles from './PartnersSection.module.css';
 
-/*
- * Mitra nyata sebagai baris logo statis: hanya empat logo, jadi tidak perlu bergulir. Mitra tanpa
- * logo resmi tampil sebagai nama di kotak yang sama.
- */
+/* Baris bukti tepat di bawah hero: semua mitra sebagai logo atau nama, tanpa kotak dan keterangan. */
 export function PartnersSection() {
   return (
-    <Section id="mitra" hasDivider labelledBy="judul-mitra">
+    <section id="mitra" className={styles.partners} aria-labelledby="judul-mitra">
       <Container>
-        <Stack gap="heading">
-          <SectionHeading id="judul-mitra" title="Mitra pengadaan kartu dan chip" />
-          <Grid as="ul" role="list" layout="cards-4" isStaggered aria-label="Logo mitra">
-            {partners.map((partner) => (
-              <li key={partner.name}>
-                <PartnerLogo className={styles.logo} name={partner.name} logo={partner.logo} />
-              </li>
-            ))}
-          </Grid>
-        </Stack>
+        <h2 id="judul-mitra" className={styles.title}>
+          Dipercaya oleh
+        </h2>
+        <PartnerList />
       </Container>
-    </Section>
+    </section>
   );
 }

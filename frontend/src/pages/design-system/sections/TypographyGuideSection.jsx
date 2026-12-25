@@ -8,7 +8,7 @@ export function TypographyGuideSection() {
       <Stack gap="heading">
         <SectionHeading
           id="judul-tipografi"
-          title="Tipografi: Inter"
+          title="Tipografi: Figtree"
           lead="Satu keluarga huruf. Bobot 400 untuk isi, 600 untuk judul dan tombol, 700 hanya untuk angka fakta. Baris teks paling lebar 62 karakter (--measure-text). Judul memakai kalimat biasa, tanpa huruf kapital semua."
         />
         <ul role="list" className={styles.tokenList}>

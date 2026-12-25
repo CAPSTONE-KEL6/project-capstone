@@ -52,8 +52,3 @@
 .active::before {
   transform: scaleY(1);
 }
-
-.number {
-  font-size: var(--font-size-sm);
-  font-variant-numeric: tabular-nums;
-}

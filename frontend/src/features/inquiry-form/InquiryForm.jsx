@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PaperPlaneTilt } from '@phosphor-icons/react';
 import { useLocation } from 'react-router';
-import { Alert, Button, Checkbox, FileField, Select, Textarea, TextField } from '../../design-system/index.js';
+import { Alert, Button, Checkbox, FileField, Select, Textarea, TextField, TextLink } from '../../design-system/index.js';
 import {
   budgetOptions,
   consultationScheduleOptions,
@@ -9,6 +9,7 @@ import {
   startTargetOptions,
   toOptions,
 } from '../../content/inquiryOptions.js';
+import { pagePaths } from '../../content/siteNavigation.js';
 import { InquirySuccess } from './InquirySuccess.jsx';
 import { submitInquiry } from './submitInquiry.js';
 import { ATTACHMENT_ACCEPT, INQUIRY_LIMITS, validateAttachment, validateInquiryForm } from './validateInquiryForm.js';
@@ -17,6 +18,7 @@ import styles from './InquiryForm.module.css';
 const EMPTY_VALUES = {
   nama: '',
   email: '',
+  telepon: '',
   instansi: '',
   jenis: '',
   kategori: '',
@@ -189,6 +191,16 @@ export function InquiryForm() {
           {...bindField('email')}
         />
         <TextField
+          label="Nomor telepon / WhatsApp"
+          isOptional
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          placeholder="0812 3456 7890"
+          maxLength={INQUIRY_LIMITS.phoneMaxLength}
+          {...bindField('telepon')}
+        />
+        <TextField
           label="Nama instansi"
           autoComplete="organization"
           maxLength={INQUIRY_LIMITS.institutionMaxLength}
@@ -198,6 +210,7 @@ export function InquiryForm() {
           label="Jenis instansi"
           placeholder="Pilih jenis instansi"
           options={institutionTypeOptions}
+          className={styles.fullWidth}
           {...bindField('jenis')}
         />
         <div className={styles.captchaField}>
@@ -302,6 +315,14 @@ export function InquiryForm() {
         Saya setuju data di formulir ini dipakai PT Indo Buana Berkah untuk menindaklanjuti kebutuhan saya,
         sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
       </Checkbox>
+      {/* Tab baru agar isian formulir tidak hilang; di luar label sesuai aturan Checkbox. */}
+      <p className={styles.privacyNote}>
+        Baca{' '}
+        <TextLink href={pagePaths.privacy} isExternal>
+          Kebijakan Privasi
+        </TextLink>
+        .
+      </p>
 
       {optionsError && <Alert tone="danger">{optionsError}</Alert>}
       {captchaError && <Alert tone="danger">{captchaError}</Alert>}

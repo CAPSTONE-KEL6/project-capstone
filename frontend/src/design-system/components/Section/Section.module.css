@@ -8,23 +8,50 @@
 }
 
 .toneWhite {
-  --section-background: var(--color-surface-raised);
+  --section-background: var(--color-surface-page);
+}
+
+.toneMint {
+  --section-background: var(--color-surface-mint);
+  --color-border: rgb(0 31 63 / 0.16);
+}
+
+.toneLime {
+  --section-background: var(--color-brand-lime);
+  --color-text-muted: var(--color-brand-navy);
+  --color-border: rgb(0 31 63 / 0.22);
 }
 
 .toneNavy {
   --section-background: var(--color-surface-dark);
+}
+
+.toneBlue {
+  --section-background: var(--gradient-section-blue);
+}
+
+.toneNavy,
+.toneBlue {
   --color-text: var(--color-text-inverse);
   --color-text-muted: var(--color-neutral-on-dark-muted);
+  --color-text-accent: var(--color-accent);
   --color-link: var(--color-text-inverse);
   --color-focus-ring: var(--color-accent);
   --color-border: var(--color-border-on-dark);
+}
+
+/* Section berwarna perlu ruang dalam penuh karena tepinya terlihat. */
+.toneMint,
+.toneLime,
+.toneBlue {
+  padding-block: var(--space-section-colored);
 }
 
 .spacingCompact {
   padding-block: var(--space-section-compact);
 }
 
-.spacingRoomy {
+.spacingRoomy:not(.toneMint, .toneLime, .toneBlue) {
   padding-block: var(--space-section-top) var(--space-section-bottom);
 }
 

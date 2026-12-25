@@ -12,25 +12,25 @@
 .formCard {
   --color-focus-ring: var(--color-brand-blue);
 
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface-raised);
+  padding: var(--space-2);
 }
 
-/* Panel navy: kontak langsung dibedakan jelas dari formulir, dan lime dipakai untuk ikonnya. */
+/* Panel navy dengan cahaya lime dari bawah: kontak langsung dibedakan jelas dari formulir. */
 .contactPanel {
   --color-text: var(--color-text-inverse);
   --color-text-muted: var(--color-neutral-on-dark-muted);
   --color-link: var(--color-text-inverse);
   --color-focus-ring: var(--color-accent);
 
+  position: relative;
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-3);
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface-dark);
+  padding: var(--space-4) var(--space-3) var(--space-8);
+  overflow: hidden;
+  border-radius: var(--radius-tray);
+  background: var(--gradient-closing);
   color: var(--color-text);
+  isolation: isolate;
 }
 
 .contactTitle {

@@ -1,0 +1,30 @@
+/* Tiap pasangan teks dan latar minimal 5:1. */
+.blue {
+  --service-surface: var(--color-brand-blue);
+  --service-text: var(--color-neutral-white);
+}
+
+.mint {
+  --service-surface: var(--color-surface-mint);
+  --service-text: var(--color-brand-navy);
+}
+
+.lime {
+  --service-surface: var(--color-brand-lime);
+  --service-text: var(--color-brand-navy);
+}
+
+.mantis {
+  --service-surface: var(--color-brand-mantis);
+  --service-text: var(--color-brand-navy);
+}
+
+.navy {
+  --service-surface: var(--color-brand-navy);
+  --service-text: var(--color-neutral-white);
+}
+
+.green {
+  --service-surface: var(--color-brand-green);
+  --service-text: var(--color-neutral-white);
+}

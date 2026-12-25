@@ -1,0 +1,26 @@
+.card {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-4);
+  min-height: 13rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: var(--color-brand-lime);
+}
+
+.card:first-child {
+  background-color: var(--color-brand-blue);
+  color: var(--color-neutral-white);
+}
+
+.card:last-child {
+  background-color: var(--color-brand-mantis);
+}
+
+.cardTitle {
+  font-size: var(--font-size-xl);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}

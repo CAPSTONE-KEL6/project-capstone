@@ -7,6 +7,7 @@ import { TicketStatusDialogProvider } from './features/ticket-status/TicketStatu
 import { AboutPage } from './pages/about/AboutPage.jsx';
 import { HomePage } from './pages/home/HomePage.jsx';
 import { NotFoundPage } from './pages/not-found/NotFoundPage.jsx';
+import { PrivacyPage } from './pages/privacy/PrivacyPage.jsx';
 import { ProductsPage } from './pages/products/ProductsPage.jsx';
 import { ServicesPage } from './pages/services/ServicesPage.jsx';
 import { StaffLoginPage } from './pages/staff-login/StaffLoginPage.jsx';
@@ -21,6 +22,7 @@ const routes = [
   { path: pagePaths.about, element: <AboutPage /> },
   { path: pagePaths.products, element: <ProductsPage /> },
   { path: pagePaths.services, element: <ServicesPage /> },
+  { path: pagePaths.privacy, element: <PrivacyPage /> },
   { path: pagePaths.staffLogin, element: <StaffLoginPage /> },
   {
     path: pagePaths.designSystem,

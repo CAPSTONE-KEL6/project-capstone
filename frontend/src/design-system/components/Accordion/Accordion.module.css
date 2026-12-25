@@ -1,41 +1,93 @@
 .accordion {
-  border-top: 1px solid var(--color-border);
+  overflow: hidden;
 }
 
 .item {
-  border-bottom: 1px solid var(--color-border);
+  position: relative;
+}
+
+.item + .item {
+  border-top: 1px solid var(--color-border);
+}
+
+/* Garis hijau di tepi kiri menandai pertanyaan yang terbuka. */
+.item::before {
+  content: '';
+  position: absolute;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--color-brand-green);
+  transform: scaleY(0);
+  transform-origin: 0 0;
+  transition: transform var(--duration-header) var(--easing-standard);
+}
+
+.itemOpen::before {
+  transform: none;
 }
 
 .heading {
-  font-size: var(--font-size-lg);
+  font-size: 1.0625rem;
 }
 
 .trigger {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) 2rem;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
   width: 100%;
-  min-height: var(--control-height);
-  padding-block: var(--space-3);
+  padding: 1.125rem var(--space-2);
   border: none;
   background-color: transparent;
   color: var(--color-text);
   font: inherit;
   font-weight: var(--font-weight-semibold);
   text-align: left;
-  transition: color var(--duration-fast) var(--easing-standard);
+  transition: background-color var(--duration-fast) var(--easing-standard);
 }
 
-.trigger:hover span {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.trigger:hover {
+  background-color: var(--color-surface-soft);
 }
 
-/* Plus dan minus menandai keadaan tertutup dan terbuka. */
+.trigger:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--radius-card);
+}
+
+.number {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.itemOpen .number {
+  color: var(--color-brand-green);
+}
+
 .icon {
-  flex-shrink: 0;
-  font-size: var(--font-size-xl);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background-color: var(--color-surface-tray);
+  transition: background-color var(--duration-base) var(--easing-standard);
+}
+
+.icon svg {
+  transition: transform var(--duration-header) var(--easing-standard);
+}
+
+.itemOpen .icon {
+  background-color: var(--color-accent);
+}
+
+.itemOpen .icon svg {
+  transform: rotate(135deg);
 }
 
 .panel {
@@ -44,6 +96,20 @@
 
 .answer {
   max-width: var(--measure-text);
-  padding-bottom: var(--space-3);
+  padding: 0 var(--space-2) var(--space-3) 3.5rem;
   color: var(--color-text-muted);
+}
+
+@media (--viewport-md) {
+  .heading {
+    font-size: 1.1875rem;
+  }
+
+  .trigger {
+    padding-inline: var(--space-3);
+  }
+
+  .answer {
+    padding-left: 4rem;
+  }
 }

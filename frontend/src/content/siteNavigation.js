@@ -1,5 +1,5 @@
-import { Code, CreditCard, Cpu, Desktop, HardDrives, ShieldCheck, UsersThree, Wallet } from '@phosphor-icons/react';
-import { products } from './productCatalog.js';
+import { AppWindow, Code, CreditCard, Cpu, Desktop, HardDrives, ShieldCheck, UsersThree, Wallet } from '@phosphor-icons/react';
+import { products, softwareCatalog } from './productCatalog.js';
 import { services } from './serviceCatalog.js';
 
 /* Peta halaman publik. Satu sumber untuk route, navbar, footer, dan tautan antarhalaman. */
@@ -7,6 +7,8 @@ import { services } from './serviceCatalog.js';
 export const INQUIRY_SECTION_ID = 'ajukan-kebutuhan';
 export const PARTNERS_SECTION_ID = 'mitra';
 export const OFFICE_SECTION_ID = 'kantor';
+export const PORTFOLIO_SECTION_ID = 'portofolio';
+export const SOFTWARE_SECTION_ID = 'katalog-software';
 
 export const pagePaths = {
   home: '/',
@@ -14,16 +16,16 @@ export const pagePaths = {
   products: '/produk',
   services: '/layanan',
   staffLogin: '/login',
+  privacy: '/kebijakan-privasi',
   designSystem: '/design-system',
   inquiry: `/#${INQUIRY_SECTION_ID}`,
 };
 
-const [tapCash] = products;
 const [softwareService] = services;
 
 /* Ikon garis tipis di mega menu: penanda jenis item agar daftar cepat dipindai, bukan hiasan. */
 const PRODUCT_ICONS = { tapcash: CreditCard, 'mandiri-emoney': Wallet, 'chip-kartu-uang-elektronik': Cpu };
-const SERVICE_ICONS = {
+export const SERVICE_ICONS = {
   'pengembangan-perangkat-lunak': Code,
   'pengadaan-hardware-software': Desktop,
   'it-infrastructure': HardDrives,
@@ -32,9 +34,15 @@ const SERVICE_ICONS = {
   'networking-security': ShieldCheck,
 };
 
+const softwareCatalogLink = {
+  label: softwareCatalog.title,
+  icon: AppWindow,
+  to: `${pagePaths.products}#${SOFTWARE_SECTION_ID}`,
+};
+
 /*
  * Menu utama. Produk dan Layanan membuka mega menu: daftar item (judul + satu baris dari konten asli)
- * dan satu kartu unggulan bergambar. `to` tetap ada sebagai tautan "lihat semua" dan penanda aktif.
+ * dan, khusus Layanan, satu kartu unggulan bergambar. `to` tetap ada sebagai tautan "lihat semua" dan penanda aktif.
  */
 export const navigationItems = [
   { id: 'beranda', label: 'Beranda', to: pagePaths.home, end: true },
@@ -45,16 +53,14 @@ export const navigationItems = [
     to: pagePaths.products,
     megaMenu: {
       overviewLabel: 'Semua produk',
-      items: products.map((product) => ({
-        label: product.name,
-        icon: PRODUCT_ICONS[product.id],
-        to: `${pagePaths.products}#${product.id}`,
-      })),
-      featured: {
-        title: tapCash.name,
-        image: tapCash.image,
-        to: `${pagePaths.products}#${tapCash.id}`,
-      },
+      items: [
+        softwareCatalogLink,
+        ...products.map((product) => ({
+          label: product.name,
+          icon: PRODUCT_ICONS[product.id],
+          to: `${pagePaths.products}#${product.id}`,
+        })),
+      ],
     },
   },
   {
@@ -87,16 +93,21 @@ export const footerLinkGroups = [
     links: [
       { label: 'Beranda', to: pagePaths.home },
       { label: 'Tentang Kami', to: pagePaths.about },
+      { label: 'Portofolio', to: `${pagePaths.about}#${PORTFOLIO_SECTION_ID}` },
       { label: 'Mitra', to: `${pagePaths.about}#${PARTNERS_SECTION_ID}` },
       { label: 'Kantor', to: `${pagePaths.about}#${OFFICE_SECTION_ID}` },
       { label: inquiryCallToAction.label, to: pagePaths.inquiry },
+      { label: 'Kebijakan Privasi', to: pagePaths.privacy },
       { label: 'Login Staf', to: pagePaths.staffLogin },
     ],
   },
   {
     id: 'produk',
     title: 'Produk',
-    links: products.map((product) => ({ label: product.name, to: `${pagePaths.products}#${product.id}` })),
+    links: [
+      { label: softwareCatalogLink.label, to: softwareCatalogLink.to },
+      ...products.map((product) => ({ label: product.name, to: `${pagePaths.products}#${product.id}` })),
+    ],
   },
   {
     id: 'layanan',

@@ -1,0 +1,40 @@
+.segmentedControl {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr));
+  width: min(100%, 28rem);
+  height: 3.25rem;
+  padding: 4px;
+  border-radius: var(--radius-capsule);
+  background-color: var(--segment-surface, var(--color-surface-tray));
+}
+
+/* Pil putih yang bergeser ke pilihan aktif. */
+.segmentedControl::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--segment-count));
+  height: 2.75rem;
+  border-radius: var(--radius-capsule);
+  background-color: var(--color-surface-raised);
+  box-shadow: 0 0 0 1px var(--color-glass-border);
+  transform: translateX(calc(var(--segment-index) * 100%));
+  transition: transform var(--duration-header) var(--easing-standard);
+}
+
+.option {
+  position: relative;
+  padding: 0 var(--space-1);
+  border: none;
+  border-radius: var(--radius-capsule);
+  background: none;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.option[aria-checked='true'] {
+  font-weight: var(--font-weight-semibold);
+}

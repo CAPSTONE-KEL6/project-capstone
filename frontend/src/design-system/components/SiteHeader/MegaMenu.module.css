@@ -35,6 +35,13 @@
   box-shadow: var(--shadow-overlay);
 }
 
+/* Tanpa kolom unggulan, panel mengecil mengikuti daftar. */
+.singleColumn {
+  grid-template-columns: minmax(0, 1fr);
+  width: 19rem;
+  margin-inline: auto;
+}
+
 .columnTitle {
   margin-bottom: var(--space-1);
   color: var(--color-text-muted);

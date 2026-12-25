@@ -1,0 +1,40 @@
+.layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.list {
+  display: grid;
+  gap: 12px;
+}
+
+.item {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-mint);
+}
+
+.item:first-child {
+  background-color: var(--color-brand-lime);
+}
+
+.title {
+  font-size: var(--font-size-xl);
+  line-height: 1.2;
+}
+
+@media (--viewport-md) {
+  .item {
+    padding: var(--space-4);
+  }
+}
+
+@media (--viewport-lg) {
+  .layout {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: var(--space-6);
+  }
+}

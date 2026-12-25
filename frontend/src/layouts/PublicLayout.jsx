@@ -1,4 +1,5 @@
 import { CallToActionBand, joinClassNames, SiteFooter, SiteHeader, SkipLink } from '../design-system/index.js';
+import { inquiryProcess } from '../content/inquiryProcess.js';
 import { closingCallToAction, company, contact } from '../content/companyProfile.js';
 import {
   footerLinkGroups,
@@ -15,7 +16,7 @@ const MAIN_CONTENT_ID = 'konten-utama';
  * Kerangka halaman publik: header, isi, pita ajakan, footer.
  * - `hasHeroUnderHeader`: halaman dibuka hero foto, header transparan menimpanya; tanpa hero, konten
  *   diberi jarak setinggi header.
- * - `isHeroDark`: hero di bawah header berupa foto gelap (teks header terang); beranda memakai hero putih.
+ * - `isHeroDark`: hero di bawah header berupa permukaan gelap (teks header terang).
  * - `hasClosingCallToAction`: pita "Siap Memulai Proyek" di atas footer. Beranda mematikannya karena
  *   formulir kebutuhan sudah ada tepat di atas footer.
  */
@@ -49,12 +50,14 @@ export function PublicLayout({
           title={closingCallToAction.title}
           lead={closingCallToAction.lead}
           action={inquiryCallToAction}
+          steps={inquiryProcess.summary}
         />
       )}
       <SiteFooter
         description={company.footerDescription}
         linkGroups={footerLinkGroups}
         contact={contact}
+        shortName={company.shortName}
       />
     </>
   );

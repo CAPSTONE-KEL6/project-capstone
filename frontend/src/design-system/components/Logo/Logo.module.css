@@ -17,7 +17,8 @@
 }
 
 .wordmark {
-  font-size: var(--font-size-sm);
+  font-family: var(--font-family-heading);
+  font-size: 1.0625rem;
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--letter-spacing-heading);
   line-height: var(--line-height-tight);

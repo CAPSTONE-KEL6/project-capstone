@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { PublicLayout } from '../../layouts/PublicLayout.jsx';
 import { ProcurementFlowSection } from './sections/ProcurementFlowSection.jsx';
 import { ProductListSection } from './sections/ProductListSection.jsx';
+import { SoftwareCatalogSection } from './sections/SoftwareCatalogSection.jsx';
 
 export function ProductsPage() {
   useDocumentTitle(`Produk | ${company.name}`);
@@ -16,12 +17,13 @@ export function ProductsPage() {
         id="judul-halaman-produk"
         title={productsPageContent.title}
         lead={productsPageContent.lead}
-        image={productsPageContent.image}
+        images={productsPageContent.images}
         breadcrumbs={[
           { label: 'Beranda', to: pagePaths.home },
           { label: productsPageContent.label, to: pagePaths.products },
         ]}
       />
+      <SoftwareCatalogSection />
       <ProductListSection />
       <ProcurementFlowSection />
     </PublicLayout>

@@ -76,9 +76,10 @@ async function clean(b, manual) {
   const rawVolume = b.volume ?? b.jumlah;
   const volumeStr = str(rawVolume, 20);
   const volume = volumeStr === '' ? null : Number(volumeStr);
-  const d = { nama: str(b.nama, 100), email: str(b.email, 120).toLowerCase(), instansi: str(b.instansi, 150), jenis: str(b.jenis, 20), kat: str(b.kategori ?? b.kat, 60), tgt: str(b.target ?? b.tgt, 30), ang: str(b.anggaran ?? b.ang, 40), ket: str(b.keterangan ?? b.ket, 3000), jadwal: str(b.jadwal, 40), volume, sumber: manual ? str(b.sumber, 20) : 'Formulir web' };
+  const d = { nama: str(b.nama, 100), email: str(b.email, 120).toLowerCase(), telepon: L.cleanPhone(b.telepon), instansi: str(b.instansi, 150), jenis: str(b.jenis, 20), kat: str(b.kategori ?? b.kat, 60), tgt: str(b.target ?? b.tgt, 30), ang: str(b.anggaran ?? b.ang, 40), ket: str(b.keterangan ?? b.ket, 3000), jadwal: str(b.jadwal, 40), volume, sumber: manual ? str(b.sumber, 20) : 'Formulir web' };
   if (!d.nama || !d.instansi || !d.ket) return { error: 'Lengkapi seluruh kolom wajib.' };
   if (!emailOk(d.email)) return { error: 'Format email tidak valid.' };
+  if (d.telepon === null) return { error: 'Nomor telepon tidak valid. Contoh: 0812 3456 7890.' };
   if (volume !== null && (!Number.isInteger(volume) || volume < 0 || volume > 1000000000)) return { error: 'Jumlah kebutuhan harus berupa bilangan bulat nonnegatif.' };
   if (!LISTS.jenis.includes(d.jenis) || !LISTS.tgt.includes(d.tgt) || !LISTS.ang.includes(d.ang) || !LISTS.jadwal.includes(d.jadwal) || !LISTS.sumber.includes(d.sumber)) return { error: 'Pilihan formulir tidak valid.' };
   if (!(await L.categoryByName(d.kat))) return { error: 'Pilihan formulir tidak valid.' };
@@ -142,7 +143,7 @@ app.post('/api/inquiries', (req, res, next) => {
     file = saveFile(req.file);
     const r = await L.createInquiry(v.d, file, 'Pengunjung');
     const base = process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
-    L.sendMail(v.d.email, `Permintaan Anda diterima (${r.no})`, `Yth. ${v.d.nama},\n\nTerima kasih telah menghubungi PT Indo Buana Berkah. Permintaan Anda untuk ${v.d.kat} telah kami terima.\n\nNomor tiket : ${r.no}\nKode akses  : ${r.kode}\nCek status  : ${base}/?tiket=${encodeURIComponent(r.no)}#cek-status\n\nTim kami akan menghubungi Anda paling lambat 1x24 jam kerja.\n\nSalam,\nPT Indo Buana Berkah`, r.no, { sensitive: true }).catch(() => {});
+    L.sendMail(v.d.email, `Permintaan Anda diterima (${r.no})`, `Yth. ${v.d.nama},\n\nTerima kasih telah menghubungi PT Indo Buana Berkah. Permintaan Anda untuk ${v.d.kat} telah kami terima.\n\nNomor tiket : ${r.no}\nKode akses  : ${r.kode}\nCek status  : ${base}/?tiket=${encodeURIComponent(r.no)}#cek-status\n\nTim kami akan menghubungi Anda paling lambat 2 hari kerja.\n\nSalam,\nPT Indo Buana Berkah`, r.no, { sensitive: true }).catch(() => {});
     if (process.env.ADMIN_NOTIFY) L.sendMail(process.env.ADMIN_NOTIFY, `Inquiry baru ${r.no}: ${v.d.instansi}`, `${v.d.instansi} (${v.d.jenis}) mengajukan ${v.d.kat}.\nPrioritas ${r.prio} (skor ${r.skor}).`, r.no).catch(() => {});
     res.json({ no: r.no, kode: r.kode });
   } catch (e) {
@@ -212,16 +213,21 @@ const getLead = async (req, res) => {
   if (!l || (req.user.peran === 'pic' && l.pic_id !== req.user.id)) { res.status(404).json({ error: 'Prospek tidak ditemukan.' }); return null; }
   return l;
 };
+// Respons pertama (SLA) hanya dihitung bila klien benar-benar dihubungi, bukan saat kartu digeser atau catatan internal ditulis.
+const KONTAK_KLIEN = ['Email', 'Telepon / WhatsApp', 'Rapat'];
 const firstResponse = (lid, c) => query('update leads set respons_pertama=coalesce(respons_pertama,now()) where id=$1', [lid], c);
 const act = (l, u, jenis, catatan, c, pengingat = null) => query('insert into activities(lead_id,user_id,oleh,jenis,catatan,pengingat) values($1,$2,$3,$4,$5,$6)', [l.lid, u.id, u.nama, jenis, catatan, pengingat], c);
 
 app.get('/api/state', auth(), async (req, res) => {
   const u = req.user;
+  const versi = await L.dataVersion(); // dibaca lebih dulu: perubahan di tengah pengambilan akan memicu muat ulang, bukan terlewat
   const users = u.peran === 'manajer' ? await all('select id,nama,email,peran,aktif::int aktif from users order by id')
     : await all("select id,nama,peran,1 aktif from users where peran='pic' and aktif order by id");
   const logs = u.peran === 'pic' ? [] : await all('select epoch_ms(waktu) t,pengguna u,aksi a,rincian d,tiket no from audit_log order by id desc limit 200');
-  res.json({ me: u, leads: await L.leadsFor(u), logs, cfg: await L.getCfg(), users, options: { kategori: (await L.categories()).map((x) => x.nama), ...LISTS } });
+  res.json({ versi, me: u, leads: await L.leadsFor(u), logs, cfg: await L.getCfg(), users, options: { kategori: (await L.categories()).map((x) => x.nama), ...LISTS } });
 });
+
+app.get('/api/changes', auth(), async (_req, res) => res.json({ versi: await L.dataVersion() }));
 
 app.get('/api/leads', auth(), async (req, res) => {
   const f = { q: str(req.query.q, 120), prio: str(req.query.prio, 10), stage: req.query.stage, pic: req.query.pic, unassigned: req.query.unassigned === '1', kat: str(req.query.kat, 60), hasil: str(req.query.hasil, 10), limit: req.query.limit, offset: req.query.offset };
@@ -233,7 +239,10 @@ app.get('/api/leads/:no', auth(), async (req, res) => {
   await L.audit(req.user.nama, 'Detail prospek dibuka', l.instansi, l.no, undefined, req.user.id);
   res.json(l);
 });
-app.get('/api/dashboard', auth(), async (req, res) => res.json(await L.dashboard(req.user)));
+app.get('/api/dashboard', auth('manajer', 'admin'), async (req, res) => {
+  const hari = Number(req.query.hari);
+  res.json(await L.dashboard(req.user, [30, 90, 365].includes(hari) ? hari : 0));
+});
 app.get('/api/reminders', auth(), async (req, res) => res.json({ items: await L.remindersFor(req.user) }));
 app.get('/api/notifications', auth(), async (req, res) => res.json({ items: await L.listNotifications(req.user.id) }));
 app.post('/api/notifications/read', auth(), async (req, res) => { await L.markNotificationsRead(req.user.id); res.json({ ok: true }); });
@@ -307,17 +316,18 @@ app.post('/api/leads', auth('manajer', 'pic'), async (req, res) => {
 app.put('/api/leads/:no', auth('manajer', 'pic'), async (req, res) => {
   const l = await getLead(req, res); if (!l) return;
   if (!canEdit(req.user, l)) return res.status(403).json({ error: 'Anda tidak berwenang mengubah prospek ini.' });
-  const nilaiEstimasi = req.body.nilai_estimasi ?? req.body.nilaiEstimasi;
-  const perkiraanClosing = req.body.perkiraan_closing ?? req.body.perkiraanClosing;
+  // null berarti dikosongkan; hanya kolom yang tidak dikirim (undefined) yang dibiarkan
+  const nilaiEstimasi = req.body.nilai_estimasi !== undefined ? req.body.nilai_estimasi : req.body.nilaiEstimasi;
+  const perkiraanClosing = req.body.perkiraan_closing !== undefined ? req.body.perkiraan_closing : req.body.perkiraanClosing;
   const sets = []; const params = [l.lid];
   if (nilaiEstimasi !== undefined) {
     const n = nilaiEstimasi === '' || nilaiEstimasi == null ? null : Number(nilaiEstimasi);
-    if (n != null && (!Number.isFinite(n) || n < 0)) return res.status(400).json({ error: 'Nilai estimasi tidak valid.' });
+    if (n != null && (!Number.isFinite(n) || n < 0 || n >= 1e12)) return res.status(400).json({ error: 'Nilai estimasi tidak valid.' });
     params.push(n); sets.push(`nilai_estimasi=$${params.length}`);
   }
   if (perkiraanClosing !== undefined) {
     const d = String(perkiraanClosing || '').trim();
-    if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return res.status(400).json({ error: 'Perkiraan closing harus format YYYY-MM-DD.' });
+    if (d && (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d)))) return res.status(400).json({ error: 'Perkiraan closing harus format YYYY-MM-DD.' });
     params.push(d || null); sets.push(`perkiraan_closing=$${params.length}`);
   }
   if (!sets.length) return res.status(400).json({ error: 'Tidak ada perubahan.' });
@@ -340,14 +350,14 @@ app.post('/api/leads/:no/stage', auth('manajer', 'pic'), async (req, res) => {
     if (!L.HASIL.includes(hasil)) return res.status(400).json({ error: 'Pilih hasil akhir: menang atau kalah.' });
     if (hasil === 'kalah' && !alasan) return res.status(400).json({ error: 'Alasan kalah wajib diisi.' });
     const n = nilaiEstimasi === '' || nilaiEstimasi == null ? null : Number(nilaiEstimasi);
-    if (n != null && (!Number.isFinite(n) || n < 0)) return res.status(400).json({ error: 'Nilai estimasi tidak valid.' });
+    if (n != null && (!Number.isFinite(n) || n < 0 || n >= 1e12)) return res.status(400).json({ error: 'Nilai estimasi tidak valid.' });
   }
   await L.tx(async (c) => {
     const closeFields = to === 4
       ? ', hasil=$3, alasan_kalah=$4, nilai_estimasi=coalesce($5, nilai_estimasi), ditutup_pada=now()'
       : ", hasil=null, alasan_kalah='', ditutup_pada=null";
     const params = to === 4 ? [to, l.lid, hasil, hasil === 'kalah' ? alasan : '', (nilaiEstimasi === '' || nilaiEstimasi == null ? null : Number(nilaiEstimasi))] : [to, l.lid];
-    await query(`update leads set tahapan=$1, respons_pertama=coalesce(respons_pertama,now()) ${closeFields} where id=$2`, params, c);
+    await query(`update leads set tahapan=$1 ${closeFields} where id=$2`, params, c);
     await query('insert into stage_history(lead_id,dari,ke,oleh,user_id) values($1,$2,$3,$4,$5)', [l.lid, ST[l.tahapan], ST[to], req.user.nama, req.user.id], c);
     await L.audit(req.user.nama, 'Tahapan diubah', `${ST[l.tahapan]} -> ${ST[to]}${to===4 ? ` (${hasil})` : ''}`, req.params.no, c, req.user.id);
   });
@@ -377,7 +387,7 @@ app.post('/api/leads/:no/activities', auth('manajer', 'pic'), async (req, res) =
   if (!LISTS.jenisAktivitas.includes(jenis) || !cat) return res.status(400).json({ error: 'Jenis dan catatan wajib diisi.' });
   await L.tx(async (c) => {
     await act(l, req.user, jenis, cat, c, Number.isFinite(rem) ? L.ts(rem) : null);
-    await firstResponse(l.lid, c);
+    if (KONTAK_KLIEN.includes(jenis)) await firstResponse(l.lid, c);
     await L.audit(req.user.nama, 'Aktivitas dicatat', cat.slice(0, 60), req.params.no, c, req.user.id);
   });
   res.json({ ok: true });
@@ -400,12 +410,16 @@ app.post('/api/leads/:no/email', auth('manajer', 'pic'), async (req, res) => {
   const status = await L.sendMail(l.email, subjek, isi, req.params.no);
   await L.tx(async (c) => {
     await act(l, req.user, 'Email', `Email "${subjek}" - ${status}`.slice(0, 1000), c);
-    await firstResponse(l.lid, c);
+    if (status === 'terkirim') await firstResponse(l.lid, c);
     await L.audit(req.user.nama, 'Email balasan', status, req.params.no, c, req.user.id);
   });
   res.json({ status });
 });
 
+app.get('/api/leads/:no/messages', auth(), async (req, res) => {
+  const l = await getLead(req, res); if (!l) return;
+  res.json({ items: await L.ticketMessages(l.iid) });
+});
 app.post('/api/leads/:no/messages', auth('manajer', 'pic', 'admin'), async (req, res) => {
   const l = await getLead(req, res); if (!l) return;
   if (req.user.peran === 'pic' && l.pic_id !== req.user.id) return res.status(403).json({ error: 'Tidak berwenang.' });
@@ -448,7 +462,7 @@ app.delete('/api/leads/:no', auth('manajer'), async (req, res) => {
 
 app.get('/api/export.csv', auth(), async (req, res) => {
   const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-  const rows = [['Tiket', 'Masuk', 'Instansi', 'Jenis', 'Kategori', 'Skor', 'Prioritas', 'Tahapan', 'PIC', 'Batas SLA', 'Respons pertama', 'Hasil', 'Nilai estimasi', 'Sumber']].concat((await L.leadsFor(req.user)).map((l) => [l.no, new Date(l.created).toISOString(), l.instansi, l.jenis, l.kat, l.skor, l.prio, ST[l.stage], l.pic || '', new Date(l.due).toISOString(), l.first ? new Date(l.first).toISOString() : '', l.hasil || '', l.nilaiEstimasi ?? '', l.src]));
+  const rows = [['Tiket', 'Masuk', 'Instansi', 'Jenis', 'Kategori', 'Skor', 'Prioritas', 'Tahapan', 'PIC', 'Batas SLA', 'Respons pertama', 'Hasil', 'Nilai estimasi', 'Sumber', 'Telepon']].concat((await L.leadsFor(req.user)).map((l) => [l.no, new Date(l.created).toISOString(), l.instansi, l.jenis, l.kat, l.skor, l.prio, ST[l.stage], l.pic || '', new Date(l.due).toISOString(), l.first ? new Date(l.first).toISOString() : '', l.hasil || '', l.nilaiEstimasi ?? '', l.src, l.telepon]));
   await L.audit(req.user.nama, 'Ekspor CSV', rows.length - 1 + ' baris', '', undefined, req.user.id);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="prospek-ibb.csv"');
   res.send('\ufeff' + rows.map((r) => r.map(q).join(',')).join('\r\n'));

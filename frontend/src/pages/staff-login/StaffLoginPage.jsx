@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft } from '@phosphor-icons/react';
-import { Alert, Button, Container, ScrollReveal, Section, TextField } from '../../design-system/index.js';
+import { Alert, Button, Container, PasswordField, ScrollReveal, Section, TextField } from '../../design-system/index.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { PublicLayout } from '../../layouts/PublicLayout.jsx';
 import styles from './StaffLoginPage.module.css';
@@ -71,10 +71,9 @@ export function StaffLoginPage() {
                 onChange={(event) => setEmail(event.target.value)}
                 required
               />
-              <TextField
+              <PasswordField
                 label="Password"
                 name="password"
-                type="password"
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}

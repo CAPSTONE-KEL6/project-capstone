@@ -1,0 +1,133 @@
+.panel {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-tray);
+  background-color: var(--color-surface-mint);
+}
+
+.text {
+  padding: 2.75rem var(--space-3) 0;
+}
+
+.title {
+  font-size: var(--font-size-3xl);
+}
+
+.benefits {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+
+.benefitTitle {
+  font-size: 1.0625rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.benefitText {
+  color: var(--color-text-muted);
+}
+
+.screenSide {
+  min-width: 0;
+  padding: 2.75rem var(--space-2) 0;
+}
+
+.window {
+  overflow: hidden;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background-color: var(--color-brand-navy);
+  box-shadow: var(--shadow-float);
+}
+
+.windowBar {
+  display: flex;
+  gap: 6px;
+  padding: 0.875rem var(--space-2);
+}
+
+.windowBar i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background-color: rgb(246 247 237 / 0.35);
+}
+
+.screen {
+  display: grid;
+  gap: 12px;
+  padding: var(--space-3) var(--space-2) var(--space-4);
+  background-color: var(--color-surface-page);
+}
+
+.screenHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.screenHeader b {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-lg);
+}
+
+.screenHeader span {
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-capsule);
+  background-color: var(--color-surface-tray);
+  font-size: 0.8125rem;
+}
+
+.card {
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-surface-raised);
+  font-size: var(--font-size-sm);
+}
+
+.card > div:not([class]) {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1);
+}
+
+.card dt {
+  color: var(--color-text-muted);
+}
+
+.card dd {
+  font-weight: var(--font-weight-medium);
+  text-align: right;
+}
+
+/* Lima nama tahap tidak muat di layar ponsel: hanya tahap yang berjalan yang diberi nama. */
+@media (max-width: 47.99rem) {
+  .card li > :last-child {
+    white-space: nowrap;
+  }
+
+  .card li:not([aria-current]) > :last-child {
+    visibility: hidden;
+  }
+}
+
+@media (--viewport-lg) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: end;
+  }
+
+  .text {
+    align-self: center;
+    padding: var(--space-6) 0 var(--space-6) var(--space-6);
+  }
+
+  .screenSide {
+    padding: var(--space-6) var(--space-5) 0;
+  }
+
+  .screen {
+    padding-inline: var(--space-3);
+  }
+}

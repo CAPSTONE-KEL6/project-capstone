@@ -1,36 +1,60 @@
 .callToActionBand {
-  padding-block: var(--space-section-compact);
-  border-top: 1px solid var(--color-border);
-  background-color: var(--color-surface-soft);
-  color: var(--color-text);
+  padding-block: var(--space-section-top) 0;
 }
 
-.layout {
+.panel {
+  --color-text: var(--color-neutral-white);
+  --color-text-muted: #dce6ee;
+  --color-focus-ring: var(--color-accent);
+
+  position: relative;
   display: grid;
-  gap: var(--space-3);
   justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-tray);
+  background: var(--gradient-closing);
+  color: var(--color-text);
+  isolation: isolate;
 }
 
 .message {
   display: grid;
   gap: var(--space-2);
-  max-width: var(--measure-text);
 }
 
 .title {
+  max-width: 24ch;
   font-size: var(--font-size-3xl);
-  line-height: var(--line-height-tight);
 }
 
 .lead {
+  max-width: 34rem;
   color: var(--color-text-muted);
   font-size: var(--font-size-md);
 }
 
+/* Teks langkah di panel gelap, jauh dari cahaya lime di kanan bawah. */
+.steps {
+  display: grid;
+  gap: var(--space-1) var(--space-6);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-3) 0 0 1.25rem;
+  border-top: 1px solid var(--color-border-on-dark);
+}
+
 @media (--viewport-lg) {
-  .layout {
-    grid-template-columns: 1fr auto;
+  .panel {
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-6);
+    padding: var(--space-6);
+  }
+
+  .steps {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    justify-content: start;
   }
 }

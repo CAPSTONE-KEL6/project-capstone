@@ -5,5 +5,7 @@
   --shadow-product: 0 24px 48px rgb(0 31 63 / 0.12);
   /* Kapsul header melayang di atas konten: bayangan kecil netral, bukan glow. */
   --shadow-capsule: 0 8px 24px rgb(0 31 63 / 0.08);
+  /* Hanya kartu kaca di hero dan jendela tiruan. */
+  --shadow-float: 0 24px 48px -16px rgb(0 31 63 / 0.34);
   --blur-glass: 20px;
 }

@@ -1,17 +1,19 @@
-/* Footer navy: kolom disusun dari isi nyata situs (perusahaan, produk, layanan, kontak), bukan template. */
+/* Footer terang: kolom disusun dari isi nyata situs, ditutup nama singkat perusahaan. */
 .siteFooter {
-  --color-text: var(--color-text-inverse);
-  --color-text-muted: var(--color-neutral-on-dark-muted);
-  --color-focus-ring: var(--color-accent);
-
-  padding-block: var(--space-6) var(--space-4);
-  background-color: var(--color-surface-dark);
+  padding-top: calc(var(--space-section-top) * 1.5);
+  overflow: hidden;
+  background-color: var(--color-surface-page);
   color: var(--color-text);
 }
 
 .grid {
   display: grid;
-  gap: var(--space-5) var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-2);
+}
+
+.contactGroup {
+  grid-column: 1 / -1;
 }
 
 .identity {
@@ -19,6 +21,7 @@
   align-content: start;
   justify-items: start;
   gap: var(--space-2);
+  grid-column: 1 / -1;
   max-width: var(--container-width-narrow);
 }
 
@@ -28,8 +31,8 @@
 
 .groupTitle {
   margin-bottom: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-base);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   letter-spacing: normal;
 }
@@ -42,12 +45,14 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-target-min);
-  color: var(--color-text);
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
   text-decoration: none;
   transition: color var(--duration-fast) var(--easing-standard);
 }
 
 .link:hover {
+  color: var(--color-text);
   text-decoration: underline;
 }
 
@@ -74,18 +79,43 @@
 .copyright {
   margin-top: var(--space-6);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border-on-dark);
+  border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
+/* Perbukitan warna palet mengisi huruf; tanpa background-clip hurufnya navy polos. */
+.word {
+  margin-top: var(--space-2);
+  padding-bottom: var(--space-3);
+  font-family: var(--font-family-heading);
+  color: var(--color-brand-navy);
+  font-size: clamp(4rem, 9vw, 7rem);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .word {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 340' preserveAspectRatio='none'%3E%3Crect width='1200' height='340' fill='%23DBE64C'/%3E%3Cpath d='M0 150Q180 70 420 150T820 140T1200 110V340H0Z' fill='%2374C365'/%3E%3Cpath d='M0 205Q240 130 520 200T1200 170V340H0Z' fill='%2300804C'/%3E%3Cpath d='M0 255Q300 190 640 245T1200 225V340H0Z' fill='%231E488F'/%3E%3Cpath d='M0 290Q360 240 700 285T1200 268V340H0Z' fill='%23001F3F'/%3E%3C/svg%3E")
+      50% 50% / 112% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
 @media (--viewport-md) {
   .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-4);
   }
 
-  .identity {
-    grid-column: 1 / -1;
+  .contactGroup {
+    grid-column: auto;
   }
 }
 

@@ -1,0 +1,16 @@
+.section {
+  display: grid;
+  gap: var(--space-2);
+  max-width: var(--measure-text);
+}
+
+.title {
+  font-size: var(--font-size-xl);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-3);
+}

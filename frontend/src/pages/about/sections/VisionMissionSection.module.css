@@ -1,6 +1,14 @@
-.layout {
+.panel {
+  --color-text: var(--color-neutral-white);
+  --color-text-muted: #dce6ee;
+  --color-border: var(--color-border-on-dark);
+
   display: grid;
   gap: var(--space-5);
+  padding: var(--space-5) var(--space-3);
+  border-radius: var(--radius-tray);
+  background: linear-gradient(120deg, var(--color-brand-blue) 0, #006b40 100%);
+  color: var(--color-text);
 }
 
 .principles {
@@ -11,6 +19,7 @@
 
 .principle {
   display: grid;
+  align-content: start;
   gap: var(--space-2);
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -30,6 +39,18 @@
   text-wrap: balance;
 }
 
+.principle dd {
+  margin: 0;
+}
+
+.missions {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.5rem;
+  font-size: var(--font-size-md);
+}
+
 .collaboration {
   display: flex;
   flex-wrap: wrap;
@@ -40,6 +61,12 @@
 .collaborationTitle {
   color: var(--color-text);
   font-weight: var(--font-weight-semibold);
+}
+
+@media (--viewport-lg) {
+  .panel {
+    padding: var(--space-6);
+  }
 }
 
 @media (--viewport-md) {

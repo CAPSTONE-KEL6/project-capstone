@@ -27,6 +27,10 @@ async function adminSql(sql) {
   }
 }
 const dropTestDb = () => adminSql(`drop database if exists ${testDb} with (force)`);
+// Email tidak pernah dikirim sungguhan saat tes: pengirimnya diganti tiruan yang bisa dibuat gagal.
+let mailFails = false;
+process.env.SMTP_HOST = 'uji.invalid';
+require('nodemailer').createTransport = () => ({ sendMail: async () => { if (mailFails) throw new Error('SMTP uji ditolak'); } });
 let app, db, pool;
 let srv, base;
 let n = 0; const ok = (m) => { fs.writeSync(1, '  ✓ ' + m + '\n'); n++; };
@@ -99,7 +103,7 @@ async function postInquiry(overrides = {}, file) {
     assert.equal(fs.readdirSync(path.join(process.env.DATA_DIR, 'uploads')).length, 1); ok('dokumen tersimpan di luar folder publik');
     assert.equal(await count('select count(*) c from outbox where tiket=$1', [r1.j.no]), 1); ok('email konfirmasi dicatat ke outbox');
     assert.equal((await postInquiry({ volume: '-2' })).s, 400); ok('volume negatif ditolak');
-    const volForm = { volume: '15000' };
+    const volForm = { volume: '15000', telepon: '0812-3456-7890' };
     const rv = await postInquiry(volForm); assert.equal(rv.s, 200);
     assert.equal((await db.one('select volume v from inquiries where nomor_tiket=$1', [rv.j.no])).v, 15000); ok('volume tersimpan di inquiries');
     assert.equal((await db.one('select rincian_skor p from leads l join inquiries i on i.id=l.inquiry_id where i.nomor_tiket=$1', [rv.j.no])).p['Volume kebutuhan'], 10); ok('skor volume dihitung sesuai tier');
@@ -266,10 +270,84 @@ async function postInquiry(overrides = {}, file) {
     assert.ok(!(await call('GET', '/api/state', null, A)).j.leads.some((x) => x.no === del.j.no)); ok('mode hapus: penanda dihapus_pada & prospek tak tampil di CRM');
     const old = await postInquiry({ nama: 'Data Lama', email: 'lama@bumn.co.id' });
     await db.query("update inquiries set dibuat_pada=now() - interval '800 days' where nomor_tiket=$1", [old.j.no]);
-    assert.ok((await L.sweepRetention(730)) >= 1);
-    assert.ok((await db.one('select dianonimkan_pada from inquiries where nomor_tiket=$1', [old.j.no])).dianonimkan_pada); ok('tugas terjadwal retensi menganonimkan data lama');
+    const anonAt = async (no) => (await db.one('select dianonimkan_pada from inquiries where nomor_tiket=$1', [no])).dianonimkan_pada;
+    const closeAgo = (no, days) => db.query("update leads set tahapan=4, hasil='menang', ditutup_pada=now() - $2::int * interval '1 day' where inquiry_id=(select id from inquiries where nomor_tiket=$1)", [no, days]);
+    assert.equal(L.RETENTION_DAYS, 365);
+    await L.sweepRetention(365);
+    assert.equal(await anonAt(old.j.no), null); ok('retensi: prospek lama yang masih berjalan tidak dianonimkan');
+    await closeAgo(old.j.no, 364); await L.sweepRetention(365);
+    assert.equal(await anonAt(old.j.no), null); ok('retensi: prospek yang ditutup kurang dari 1 tahun tidak dianonimkan');
+    await closeAgo(old.j.no, 366); assert.ok((await L.sweepRetention(365)) >= 1);
+    assert.ok(await anonAt(old.j.no)); ok('retensi: prospek dianonimkan 1 tahun setelah Won/Lost');
     logs = (await call('GET', '/api/state', null, A)).j.logs;
     assert.ok(logs.some((x) => x.a === 'Data prospek dianonimkan') && logs.some((x) => x.a === 'Data prospek dihapus')); ok('audit mencatat anonimisasi & penghapusan');
+
+    console.log('Tahap 1: SLA, skor, telepon & pembaruan otomatis');
+    const manual = async (o = {}) => call('POST', '/api/leads', { ...good, instansi: 'PT Tahap Satu', email: 'kontak@tahapsatu.co.id', sumber: 'Telepon', ...o }, A);
+    const leadOf = async (no) => (await call('GET', '/api/state', null, A)).j.leads.find((x) => x.no === no);
+    const s1 = (await manual()).j.no;
+    assert.equal((await call('POST', `/api/leads/${s1}/stage`, { to: 1 }, A)).s, 200);
+    assert.equal((await leadOf(s1)).first, null); ok('SLA: menggeser kartu tidak dihitung sebagai respons pertama');
+    await call('POST', `/api/leads/${s1}/activities`, { jenis: 'Catatan', catatan: 'Catatan internal' }, A);
+    assert.equal((await leadOf(s1)).first, null); ok('SLA: catatan internal tidak dihitung');
+    mailFails = true; const gagal = await call('POST', `/api/leads/${s1}/email`, { subjek: 'Uji', isi: 'Uji' }, A); mailFails = false;
+    assert.match(gagal.j.status, /^gagal/); assert.equal((await leadOf(s1)).first, null); ok('SLA: email yang gagal terkirim tidak dihitung');
+    assert.equal((await call('POST', `/api/leads/${s1}/email`, { subjek: 'Uji', isi: 'Uji' }, A)).j.status, 'terkirim');
+    const first1 = (await leadOf(s1)).first; assert.ok(first1); ok('SLA: email yang terkirim dihitung');
+    await call('POST', `/api/leads/${s1}/activities`, { jenis: 'Rapat', catatan: 'Rapat awal' }, A);
+    assert.equal((await leadOf(s1)).first, first1); ok('SLA: kontak berikutnya tidak menggeser waktu respons pertama');
+    for (const jenis of ['Email', 'Telepon / WhatsApp', 'Rapat']) {
+      const no = (await manual()).j.no; await call('POST', `/api/leads/${no}/activities`, { jenis, catatan: 'Menghubungi klien' }, A);
+      assert.ok((await leadOf(no)).first, jenis);
+    }
+    ok('SLA: aktivitas Email, Telepon / WhatsApp, dan Rapat dihitung');
+    const cfg1 = (await call('GET', '/api/state', null, A)).j.cfg, awal = JSON.parse(JSON.stringify(cfg1));
+    cfg1.jenis.BUMN = 12; cfg1.volHighMin = 500; cfg1.volHighPts = 7;
+    assert.equal((await call('PUT', '/api/config', { cfg: cfg1 }, A)).s, 200);
+    const p1 = (await leadOf((await manual({ volume: 600 })).j.no)).parts;
+    assert.equal(p1['Jenis instansi'], 12); assert.equal(p1['Volume kebutuhan'], 7); ok('skor: bobot jenis instansi dan volume dapat diubah');
+    assert.equal((await call('PUT', '/api/config', { cfg: awal }, A)).s, 200);
+    const t1 = (await manual({ telepon: ' +62 812-3456 (7890) ', instansi: 'PT Telepon A', email: 'budi@telepon.co.id' })).j.no;
+    assert.equal((await leadOf(t1)).telepon, '+6281234567890'); ok('telepon: tersimpan rapi dan tampil di prospek');
+    assert.equal((await leadOf(rv.j.no)).telepon, '081234567890'); ok('telepon: diterima dari formulir publik');
+    for (const telepon of ['abc', '123', '0812x3456789', '1'.repeat(16)]) assert.equal((await manual({ telepon })).s, 400, telepon);
+    ok('telepon: nomor tidak valid ditolak');
+    const baris = { ...good, sumber: 'Email', instansi: 'PT Impor', email: 'impor@impor.co.id' };
+    assert.equal((await call('POST', '/api/leads/import', { rows: [baris, { ...baris, instansi: 'PT Impor Dua', email: 'dua@impor.co.id', telepon: '021 5550123' }] }, A)).j.count, 2);
+    const imp = (await call('GET', '/api/state', null, A)).j.leads;
+    assert.equal(imp.find((x) => x.instansi === 'PT Impor').telepon, ''); assert.equal(imp.find((x) => x.instansi === 'PT Impor Dua').telepon, '0215550123'); ok('telepon: impor dengan dan tanpa kolom telepon');
+    assert.match(await (await fetch(base + '/api/export.csv', { headers: { Cookie: A } })).text(), /"\+6281234567890"/); ok('telepon: ikut di ekspor CSV');
+    const t2 = (await manual({ instansi: 'Telepon A Baru', email: 'budi@telepon.co.id' })).j.no;
+    const idT = async (no) => (await db.one('select client_id id from inquiries where nomor_tiket=$1', [no])).id;
+    assert.equal((await leadOf(t2)).telepon, '');
+    assert.equal((await call('POST', '/api/clients/merge', { targetId: await idT(t2), sourceId: await idT(t1) }, A)).s, 200);
+    assert.equal((await leadOf(t1)).telepon, '+6281234567890'); assert.equal((await leadOf(t2)).telepon, '+6281234567890'); ok('telepon: tidak hilang saat klien digabung');
+    const t3 = (await manual({ telepon: '08999999999', instansi: 'PT Anonim', email: 'x@anonim.co.id' })).j.no;
+    assert.equal((await call('DELETE', `/api/leads/${t3}`, { mode: 'anonimkan' }, A)).s, 200);
+    assert.equal(await count("select count(*) c from contacts where telepon='08999999999'"), 0); ok('telepon: ikut terhapus saat data dianonimkan');
+    assert.equal((await call('GET', '/api/changes')).s, 401);
+    const versi = async () => (await call('GET', '/api/changes', null, A)).j.versi;
+    const v1 = (await call('GET', '/api/state', null, A)).j.versi; assert.equal(await versi(), v1);
+    await call('GET', `/api/leads/${s1}`, null, A); await fetch(base + '/api/export.csv', { headers: { Cookie: A } });
+    assert.equal(await versi(), v1); ok('pembaruan otomatis: membuka detail atau ekspor tidak dianggap perubahan');
+    await manual(); const v2 = await versi(); assert.notEqual(v2, v1);
+    await call('POST', `/api/leads/${s1}/stage`, { to: 2 }, A); assert.notEqual(await versi(), v2); ok('pembaruan otomatis: prospek baru dan perubahan tahap terdeteksi');
+
+    console.log('Tahap 2: laporan, nilai & pesan');
+    const Dm = (await call('POST', '/api/login', { email: 'dimas@uji.local', password: 'password-dimas-uji' })).c;
+    assert.equal((await call('GET', '/api/dashboard', null, Dm)).s, 403); assert.equal((await call('GET', '/api/dashboard', null, O)).s, 200); ok('laporan: hanya Manajer dan Owner');
+    const semua = (await call('GET', '/api/dashboard', null, A)).j.summary, v1no = (await manual({ instansi: 'PT Nilai', email: 'n@nilai.co.id' })).j.no;
+    assert.equal((await call('PUT', `/api/leads/${v1no}`, { nilai_estimasi: 75000000, perkiraan_closing: '2027-01-15' }, A)).s, 200);
+    const s2 = (await call('GET', '/api/dashboard', null, A)).j.summary;
+    assert.equal(s2.nilai_berjalan - semua.nilai_berjalan, 75000000); assert.equal(s2.tanpa_nilai, semua.tanpa_nilai); ok('laporan: potensi nilai yang berjalan dihitung');
+    await db.query("update inquiries set dibuat_pada=now() - interval '60 days' where nomor_tiket=$1", [v1no]);
+    const hari = async (n) => (await call('GET', '/api/dashboard?hari=' + n, null, A)).j.summary.total;
+    assert.equal(await hari(90) - await hari(30), 1); assert.equal(await hari('abc'), s2.total); ok('laporan: pilihan periode 30 dan 90 hari');
+    assert.equal((await call('PUT', `/api/leads/${v1no}`, { nilai_estimasi: 1e12 }, A)).s, 400); assert.equal((await call('PUT', `/api/leads/${v1no}`, { perkiraan_closing: '2026-13-40' }, A)).s, 400); ok('nilai terlalu besar dan tanggal tidak nyata ditolak');
+    assert.equal((await call('PUT', `/api/leads/${v1no}`, { nilai_estimasi: null, perkiraan_closing: '' }, A)).s, 200); assert.equal((await leadOf(v1no)).nilaiEstimasi, null); ok('nilai dan target closing dapat dikosongkan');
+    await call('POST', `/api/leads/${v1no}/messages`, { isi: 'Halo klien' }, A);
+    assert.equal((await call('GET', `/api/leads/${v1no}/messages`, null, A)).j.items[0].isi, 'Halo klien'); assert.equal((await leadOf(v1no)).first, null);
+    assert.equal((await call('GET', `/api/leads/${v1no}/messages`, null, Dm)).s, 404); ok('pesan: terbaca staf berwenang, tidak dihitung sebagai respons SLA');
 
     console.log('Ketahanan');
     assert.equal((await call('POST', `/api/users/${rina.id}/toggle`, {}, A)).s, 200);

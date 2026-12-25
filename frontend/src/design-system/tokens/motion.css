@@ -4,6 +4,7 @@
   --duration-base: 250ms;
   --duration-slow: 600ms;
   /* Satu kurva untuk semua gerak (unslop): keluar cepat, berhenti lembut. */
+  --duration-header: 320ms;
   --easing-standard: cubic-bezier(0.16, 1, 0.3, 1);
   --easing-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
 }

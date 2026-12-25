@@ -52,7 +52,7 @@ const extraLeads = [
 
   // --- TAHAP 1: DIKUALIFIKASI ---
   {
-    nama: 'Rizky Pratama', email: 'rizky@carsindo.co.id', instansi: 'PT Carsindo Tiga Perkasa', jenis: 'Swasta',
+    nama: 'Rizky Pratama', email: 'rizky@cardsindo.co.id', instansi: 'PT Cardsindo Tiga Perkasa', jenis: 'Swasta',
     kat: 'Pengadaan Hardware & Software', tgt: 'Dalam 1 bulan', ang: 'Di atas Rp500 juta',
     ket: 'Pengadaan 100.000 unit kartu pintar dan perangkat pembaca kartu (smart card reader) beserta lisensi perangkat lunak manajemen kunci.',
     jadwal: 'Kamis, 10.00 WIB', sumber: 'Formulir web',

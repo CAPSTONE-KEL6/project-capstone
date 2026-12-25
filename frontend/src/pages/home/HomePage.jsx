@@ -3,30 +3,34 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { PublicLayout } from '../../layouts/PublicLayout.jsx';
 import { FaqSection } from './sections/FaqSection.jsx';
 import { HeroSection } from './sections/HeroSection.jsx';
-import { InquiryProcessSection } from './sections/InquiryProcessSection.jsx';
+import { HowToOrderSection } from './sections/HowToOrderSection.jsx';
 import { InquirySection } from './sections/InquirySection.jsx';
+import { NeedsSection } from './sections/NeedsSection.jsx';
+import { OfferingsSection } from './sections/OfferingsSection.jsx';
 import { PartnersSection } from './sections/PartnersSection.jsx';
-import { ProductsSummarySection } from './sections/ProductsSummarySection.jsx';
+import { PortfolioSummarySection } from './sections/PortfolioSummarySection.jsx';
 import { ProfileSummarySection } from './sections/ProfileSummarySection.jsx';
-import { ServicesGallerySection } from './sections/ServicesGallerySection.jsx';
+import { TicketTrackingSection } from './sections/TicketTrackingSection.jsx';
 
 /*
- * Beranda dipimpin gambar dengan teks sesingkat mungkin (permintaan pemilik): hero produk, galeri
- * layanan ter-pin, ubin produk, mitra, foto profil, tanya-jawab, alur setelah mengirim, formulir.
+ * Beranda meyakinkan klien B2B dengan urutan: bidang kerja, mitra, kebutuhan dan layanannya, bukti
+ * pekerjaan, yang disediakan, cara memesan, pantau tiket, profil, tanya-jawab, formulir.
  * Detail ada di /layanan, /produk, /tentang-kami. Testimoni sengaja tidak ada (antislop R-18).
  */
 export function HomePage() {
   useDocumentTitle(`${company.name} | Solusi Teknologi Informasi`);
 
   return (
-    <PublicLayout hasHeroUnderHeader isHeroDark={false} hasClosingCallToAction={false}>
+    <PublicLayout hasHeroUnderHeader hasClosingCallToAction={false}>
       <HeroSection />
-      <ServicesGallerySection />
-      <ProductsSummarySection />
       <PartnersSection />
+      <NeedsSection />
+      <PortfolioSummarySection />
+      <OfferingsSection />
+      <HowToOrderSection />
+      <TicketTrackingSection />
       <ProfileSummarySection />
       <FaqSection />
-      <InquiryProcessSection />
       <InquirySection />
     </PublicLayout>
   );

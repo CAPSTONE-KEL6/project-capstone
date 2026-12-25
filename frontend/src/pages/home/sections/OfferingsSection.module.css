@@ -1,0 +1,164 @@
+.bento {
+  display: grid;
+  gap: var(--grid-gap);
+}
+
+.cell {
+  min-width: 0;
+}
+
+.tray {
+  height: 100%;
+}
+
+.face {
+  --face-padding: var(--space-3);
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--face-padding);
+}
+
+.title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.description {
+  max-width: 52ch;
+  margin-block: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+}
+
+/* Cuplikan isi: panel putih kecil di dalam kartu. */
+.preview {
+  --color-text: var(--color-brand-navy);
+  --color-text-muted: var(--color-neutral-700);
+
+  display: grid;
+  flex: 1;
+  align-items: center;
+  margin-bottom: var(--space-3);
+  padding: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--color-glass-border);
+  border-radius: var(--radius-panel);
+  background-color: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.link {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.softwareList {
+  display: grid;
+  grid-auto-rows: 1fr;
+  height: 100%;
+}
+
+.softwareList li {
+  display: grid;
+  align-content: center;
+  gap: 0.125rem;
+  padding-block: 0.875rem;
+}
+
+.softwareList li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.softwareList b {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.softwareList span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.cardImages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.cardImages img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
+
+.cardImages figcaption {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+}
+
+/* Foto mengisi lebar kartu sampai ke tepinya. */
+.photo {
+  width: calc(100% + 2 * var(--face-padding));
+  max-width: none;
+  height: 16rem;
+  margin: calc(-1 * var(--face-padding)) calc(-1 * var(--face-padding)) var(--space-3);
+  object-fit: cover;
+}
+
+.details {
+  margin-bottom: var(--space-3);
+}
+
+.staffing {
+  display: grid;
+}
+
+.staffing > div {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: 0.875rem;
+}
+
+.staffing > div + div {
+  border-top: 1px solid var(--color-border);
+}
+
+.staffing dt {
+  font-size: 0.9375rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.staffing dd {
+  color: var(--color-text-muted);
+}
+
+@media (--viewport-md) {
+  .face {
+    --face-padding: var(--space-4);
+  }
+
+  .staffing > div {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+@media (--viewport-lg) {
+  .bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .wide {
+    grid-column: span 7;
+  }
+
+  .narrow {
+    grid-column: span 5;
+  }
+
+  .photo {
+    height: 15rem;
+  }
+}

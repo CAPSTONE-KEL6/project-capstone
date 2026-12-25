@@ -1,4 +1,19 @@
-.layout {
+.layout,
+.products {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
+}
+
+.products {
+  gap: var(--grid-gap);
+}
+
+@media (--viewport-md) {
+  .products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .products > :first-child {
+    grid-column: 1 / -1;
+  }
 }

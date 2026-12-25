@@ -67,7 +67,7 @@ Kirim inquiry. **Content-Type:** `multipart/form-data`.
 |---|---|---|
 | `nama` | ya | 2-100 karakter |
 | `email` | ya | format email |
-| `telepon` | tidak | maks 30 |
+| `telepon` | tidak | 8-15 angka; boleh `+`, spasi, titik, tanda hubung, kurung. Disimpan tanpa tanda baca, tidak valid -> 400 |
 | `instansi` | ya | 2-150 |
 | `jenis` | ya | salah satu dari `jenis` |
 | `kategori` | ya | salah satu dari `kategori` |
@@ -110,6 +110,7 @@ Cek status tiket. Rate limit 30 per 10 menit. Kode akses kedaluwarsa -> **410**.
 Semua data awal CRM sekaligus.
 ```json
 {
+  "versi": "120.5775",
   "me":    { "id": 1, "nama": "...", "email": "...", "peran": "manajer" },
   "leads": [Lead],
   "logs":  [{ "t": 0, "u": "pengguna", "a": "aksi", "d": "rincian", "no": "tiket" }],
@@ -117,12 +118,14 @@ Semua data awal CRM sekaligus.
   "users": [{ "id": 1, "nama": "...", "email": "...", "peran": "pic", "aktif": 1 }]
 }
 ```
+`versi` adalah penanda perubahan data, dipakai bersama `GET /api/changes`.
+
 PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hanya berisi daftar PIC aktif. Peran `admin` (Owner) hanya membaca: melihat semua prospek dan log audit tanpa bisa mengubah.
 
 **Bentuk `Lead`:**
 ```json
 {
-  "no": "IBB-2611-0001", "nama": "Kontak", "email": "x@y.co.id",
+  "no": "IBB-2611-0001", "nama": "Kontak", "email": "x@y.co.id", "telepon": "081234567890",
   "instansi": "PT ...", "jenis": "BUMN", "kat": "Solusi IoT",
   "tgt": "Dalam 1 bulan", "ang": "Di atas Rp500 juta", "ket": "...",
   "jadwal": "", "src": "Formulir web", "created": 0,
@@ -135,18 +138,22 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hany
   "file": "nama-berkas.pdf"
 }
 ```
-`due` = batas SLA; `first` = waktu respons pertama (null jika belum direspons); `rem` = waktu pengingat (0 = tidak ada).
+`due` = batas SLA; `first` = waktu respons pertama (null jika belum direspons), diisi sekali saat klien pertama kali dihubungi: aktivitas `Email`, `Telepon / WhatsApp`, atau `Rapat` dicatat, atau email dari CRM berstatus `terkirim`. Pindah tahap, aktivitas `Catatan`, dan email yang gagal atau hanya tersimpan tidak dihitung. `telepon` = string kosong bila tidak ada; `rem` = waktu pengingat (0 = tidak ada).
+
+#### `GET /api/changes`
+`{ "versi": "120.5775" }`. Pemeriksaan ringan untuk pembaruan otomatis: CRM memanggilnya tiap 30 detik saat tab terbuka, dan mengambil `/api/state` lagi hanya bila `versi` berbeda.
 
 #### Aksi prospek
 | Method | Path | Peran | Body | Response |
 |---|---|---|---|---|
 | POST | `/api/leads` | manajer, pic | field seperti inquiry (JSON) + `sumber` | `{ no }` (input manual dari email/WA) |
-| PUT | `/api/leads/:no` | manajer, pic pemilik | `{ nilai_estimasi?, perkiraan_closing? }` (YYYY-MM-DD) | `{ ok }` |
+| PUT | `/api/leads/:no` | manajer, pic pemilik | `{ nilai_estimasi?, perkiraan_closing? }` (YYYY-MM-DD; nilai di bawah 1 triliun; `null` atau kosong = dihapus) | `{ ok }` |
 | POST | `/api/leads/:no/stage` | manajer, pic pemilik | `{ to: 0-4, hasil?, alasan_kalah?, nilai_estimasi? }` | `{ ok }` (409 jika sudah selesai) |
 | POST | `/api/leads/:no/pic` | manajer | `{ pic_id }` (null = lepas) | `{ ok }` |
 | POST | `/api/leads/:no/activities` | manajer, pic pemilik | `{ jenis, catatan, pengingat? }` | `{ ok }` |
 | POST | `/api/leads/:no/activities/:aid/done` | manajer, pic pemilik | - | `{ ok }` |
 | POST | `/api/leads/:no/email` | manajer, pic pemilik | `{ subjek, isi }` | `{ status }` (terkirim / dicatat di outbox) |
+| GET | `/api/leads/:no/messages` | semua yang login (PIC: miliknya) | - | `{ items:[{pengirim,isi,waktu}] }` |
 | POST | `/api/leads/:no/messages` | manajer, pic pemilik, admin | `{ isi }` (1-2000 karakter) | `{ ok: true, pesan }` (tampil di portal status) |
 | GET | `/api/leads/:no/file` | semua yang login | - | unduhan berkas |
 | GET | `/api/leads/:no/legal` | semua yang login | - | `{ items }` checklist legal |
@@ -191,7 +198,7 @@ SLA dalam **jam kerja** (Senin–Jumat 09.00–17.00). Skor total dihitung dari 
 | POST | `/api/clients/merge` | manajer | `{ targetId, sourceId }` | `{ ok, targetId, sourceId }` |
 
 #### Dashboard/laporan
-`GET /api/dashboard` mengembalikan `summary` (+ `winRate`, nilai menang), `funnel`, `byCat`, `byPrio`, `conversionByCat`, `topLoseReasons`, `byPic`, `bySource`.
+`GET /api/dashboard?hari=30|90|365` (manajer dan admin; tanpa `hari` = semua) dihitung dari prospek yang **masuk** pada periode itu. Mengembalikan `summary` (+ `winRate`, `nilai_menang`, `nilai_berjalan` untuk prospek yang belum ditutup, `tanpa_nilai`), `funnel`, `byCat`, `byPrio`, `conversionByCat`, `topLoseReasons`, `byPic`, `bySource`.
 
 ## B. Catatan
 - Endpoint yang sebelumnya "usulan" sudah banyak diimplementasikan (options, leads list/detail, dashboard, clients, reminders, status lampiran/pesan, captcha, legal checklist, kontak, merge klien, nilai estimasi/perkiraan closing).

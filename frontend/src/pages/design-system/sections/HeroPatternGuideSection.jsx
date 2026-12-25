@@ -3,7 +3,6 @@ import {
   CallToActionBand,
   HomeHero,
   PageHero,
-  ProductShowcase,
   SectionHeading,
   Stack,
 } from '../../../design-system/index.js';
@@ -21,39 +20,39 @@ export function HeroPatternGuideSection() {
         <SectionHeading
           id="judul-pola-pembuka"
           title="Pola pembuka dan penutup"
-          lead="Setiap halaman dibuka satu hero dan ditutup pita CTA lalu footer. HomeHero hanya di beranda; halaman lain memakai PageHero yang lebih pendek."
+          lead="Setiap halaman dibuka satu hero dan ditutup panel CTA lalu footer. HomeHero hanya di beranda; halaman lain memakai PageHero yang lebih pendek."
         />
         <GuideExampleLabel
-          name="HomeHero + ProductShowcase"
-          rule="Split asimetris setinggi layar: judul asli naik per baris, satu kalimat pendek, satu tombol utama + satu sekunder di kiri; ProductShowcase (kartu TapCash, Mandiri e-Money, chip) di kanan sebagai satu momen berwarna."
+          name="HomeHero"
+          rule="Panel gradasi gelap dengan tepi bawah melengkung dan kisi interaktif: judul dengan satu frasa lime, satu kalimat, satu tombol utama + satu sekunder. Teks di kiri, isi `visual` di kanan (di beranda: empat foto bidang kerja)."
         />
         <div className={styles.previewFrame}>
           <HomeHero
             id="contoh-home-hero"
             headingLevel="h3"
             title={heroContent.title}
+            highlight={heroContent.highlight}
             lead={heroContent.tagline}
-            visual={<ProductShowcase {...heroContent.showcase} />}
             actions={
               <>
-                <Button size="lg" to={inquiryCallToAction.to}>
+                <Button variant="accent" size="lg" hasArrow to={inquiryCallToAction.to}>
                   {inquiryCallToAction.label}
                 </Button>
-                <Button variant="secondary" size="lg" to={pagePaths.services}>
+                <Button variant="secondary-inverse" size="lg" to={pagePaths.services}>
                   Lihat Layanan
                 </Button>
               </>
             }
           />
         </div>
-        <GuideExampleLabel name="PageHero" rule="Breadcrumb, judul, satu kalimat pengantar di atas foto parallax." />
+        <GuideExampleLabel name="PageHero" rule="Breadcrumb, judul, dan satu kalimat pengantar di kiri, satu atau dua foto di kanan, di atas gradasi melengkung." />
         <div className={styles.previewFrame}>
           <PageHero
             id="contoh-page-hero"
             headingLevel="h3"
             title={servicesPageContent.title}
             lead={servicesPageContent.lead}
-            image={servicesPageContent.image}
+            images={servicesPageContent.images}
             breadcrumbs={[
               { label: 'Beranda', to: pagePaths.home },
               { label: servicesPageContent.label, to: pagePaths.services },
@@ -62,7 +61,7 @@ export function HeroPatternGuideSection() {
         </div>
         <GuideExampleLabel
           name="CallToActionBand dan SiteFooter"
-          rule="Pita abu lembut dengan satu tombol utama, tepat di atas footer navy. Footer korporat lengkap tampil di bawah halaman ini."
+          rule="Panel navy dengan cahaya lime dan satu tombol utama, tepat di atas footer terang. Footer korporat lengkap tampil di bawah halaman ini."
         />
         <div className={styles.previewFrame}>
           <CallToActionBand

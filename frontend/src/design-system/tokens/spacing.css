@@ -12,16 +12,18 @@
   --space-7: 6rem;
   --space-8: 8rem;
 
-  /* Jarak section (patokan pemilik): 88 px atas, 56 px bawah di desktop; 64 dan 48 px di ponsel. */
-  --space-section-top: clamp(4rem, 3.2rem + 2vw, 5.5rem);
-  --space-section-bottom: clamp(3rem, 2.8rem + 0.6vw, 3.5rem);
+  /* Jarak antar section: 112 px di desktop, 80 px di ponsel, dibagi rata atas dan bawah. */
+  --space-section-top: clamp(2.5rem, 2rem + 1.6vw, 3.5rem);
+  --space-section-bottom: clamp(2.5rem, 2rem + 1.6vw, 3.5rem);
+  /* Section berwarna: 64 sampai 104 px di dalam bidang warnanya. */
+  --space-section-colored: clamp(4rem, 3rem + 3.5vw, 6.5rem);
   /* Pita pendek (mitra, CTA): 48 sampai 96 px. */
   --space-section-compact: clamp(3rem, 2rem + 4vw, 6rem);
 
-  /* Pengelompokan: 8 px di dalam satu kelompok, 24 px antar kelompok, 48 sampai 64 px judul ke isi. */
+  /* Pengelompokan: 8 px di dalam satu kelompok, 24 px antar kelompok, 32 sampai 48 px judul ke isi. */
   --space-group-inner: var(--space-1);
   --space-group: var(--space-3);
-  --space-heading-to-content: clamp(3rem, 2.5rem + 1vw, 4rem);
+  --space-heading-to-content: clamp(2rem, 1.5rem + 1.5vw, 3rem);
 
   /* Padding kartu dan panel: sama di keempat sisi. */
   --space-card: var(--space-3);

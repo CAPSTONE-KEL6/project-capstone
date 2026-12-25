@@ -2,7 +2,7 @@ import { procurementSteps } from './productCatalog.js';
 
 /*
  * Tanya-jawab beranda. Hanya pertanyaan yang jawabannya fakta sistem atau teks asli situs lama:
- * cek status (nomor tiket + kode akses), waktu respons 1x24 jam kerja, format lampiran, alur
+ * cek status (nomor tiket + kode akses), waktu respons 2 hari kerja, format lampiran, alur
  * pengadaan produk, dan biaya diskusi awal. Tidak ada pertanyaan template (antislop R-28).
  */
 export const frequentQuestions = [
@@ -15,13 +15,13 @@ export const frequentQuestions = [
   {
     id: 'waktu-respons',
     question: 'Kapan tim IBB menghubungi saya?',
-    answer: 'Tim kami akan menghubungi Anda melalui email paling lama 1×24 jam kerja.',
+    answer: 'Tim kami akan menghubungi Anda melalui email paling lama 2 hari kerja.',
   },
   {
     id: 'lampiran',
     question: 'Dokumen apa yang bisa saya lampirkan?',
     answer:
-      'PDF, DOC, DOCX, XLS, atau XLSX; maksimal 5 MB. Jangan unggah dokumen yang bersifat rahasia.',
+      'PDF atau DOCX, maksimal 5 MB. Jangan unggah dokumen yang bersifat rahasia.',
   },
   {
     id: 'alur-produk',
