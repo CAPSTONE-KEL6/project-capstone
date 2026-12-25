@@ -255,11 +255,15 @@ async function listLeads(user, f = {}, c) {
   return { total, limit, offset, items: await enrich(rows, c) };
 }
 
-async function leadsFor(user, c) { // kompatibilitas lama
-  const rows = user.peran === 'pic'
-    ? await all(LEAD_SQL + ' where pic_id=$1 order by dibuat_pada desc', [user.id], c)
-    : await all(LEAD_SQL + ' order by dibuat_pada desc', [], c);
-  return enrich(rows, c);
+/* PIC melihat semua prospek agar dashboard dan pipeline sama untuk semua akun. Pada prospek yang bukan
+   miliknya, data pribadi klien dikosongkan di server (termasuk catatan aktivitas dan legal, yang bisa memuatnya). */
+function redactFor(user, l) {
+  if (user.peran !== 'pic' || l.picId === user.id) return l;
+  return { ...l, nama: '', email: '', telepon: '', file: '', acts: [], legal: l.legal.map((x) => ({ ...x, catatan: '' })), terbatas: true };
+}
+async function leadsFor(user, c) {
+  const rows = await all(LEAD_SQL + ' order by dibuat_pada desc', [], c);
+  return (await enrich(rows, c)).map((l) => redactFor(user, l));
 }
 async function leadByNo(no, c) {
   const r = await one(LEAD_SQL + ' where nomor_tiket=$1 and dianonimkan_pada is null', [no], c);
@@ -571,7 +575,7 @@ async function sendMail(to, subject, text, tiket = '', opt = {}) {
 module.exports = {
   db, tx, DATA, ST, HASIL, LEGAL_COMPONENTS, STATUS_ACCESS_TTL_DAYS, RETENTION_DAYS, LISTS, KET_KEYS, KAT_KEYS, VOL_KEYS,
   categories, categoryByName, getCfg, setCfg, addWH, scoreOf, cleanPhone, dataVersion, sha, ts, safeText, newCaptcha, verifyCaptcha,
-  audit, createInquiry, listLeads, leadsFor, leadByNo, rawLead, dashboard, remindersFor, notify, notifyRole, listNotifications, markNotificationsRead,
+  audit, createInquiry, listLeads, leadsFor, redactFor, leadByNo, rawLead, dashboard, remindersFor, notify, notifyRole, listNotifications, markNotificationsRead,
   throttleHit, throttleReset, sweepDueReminders, sendMail, transporter, ticketMessages, addTicketMessage,
   legalFor, setLegal, contactsFor, addContact, removeContact, updateClient, mergeClients, anonymizeInquiry, sweepRetention,
 };

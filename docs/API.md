@@ -120,7 +120,7 @@ Semua data awal CRM sekaligus.
 ```
 `versi` adalah penanda perubahan data, dipakai bersama `GET /api/changes`.
 
-PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hanya berisi daftar PIC aktif. Peran `admin` (Owner) hanya membaca: melihat semua prospek dan log audit tanpa bisa mengubah.
+Semua peran menerima semua lead, sehingga dashboard dan pipeline sama untuk setiap akun. Untuk PIC, `logs` kosong, dan lead yang bukan miliknya dikirim dengan `terbatas: true`: `nama`, `email`, `telepon`, `file`, dan `acts` dikosongkan, begitu juga `catatan` pada checklist legal. Mengubah lead milik PIC lain, atau membuka pesan, berkas, dan checklist legalnya, dijawab 403. Selain manajer, `users` hanya berisi daftar PIC aktif. Peran `admin` (Owner) hanya membaca: melihat semua prospek dan log audit tanpa bisa mengubah.
 
 **Bentuk `Lead`:**
 ```json
@@ -155,11 +155,11 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hany
 | POST | `/api/leads/:no/email` | manajer, pic pemilik | `{ subjek, isi }` | `{ status }` (terkirim / dicatat di outbox) |
 | GET | `/api/leads/:no/messages` | semua yang login (PIC: miliknya) | - | `{ items:[{pengirim,isi,waktu}] }` |
 | POST | `/api/leads/:no/messages` | manajer, pic pemilik, admin | `{ isi }` (1-2000 karakter) | `{ ok: true, pesan }` (tampil di portal status) |
-| GET | `/api/leads/:no/file` | semua yang login | - | unduhan berkas |
-| GET | `/api/leads/:no/legal` | semua yang login | - | `{ items }` checklist legal |
+| GET | `/api/leads/:no/file` | semua yang login (PIC: miliknya) | - | unduhan berkas |
+| GET | `/api/leads/:no/legal` | semua yang login (PIC: miliknya) | - | `{ items }` checklist legal |
 | PUT | `/api/leads/:no/legal` | manajer, pic pemilik | `{ items:[{komponen,status,catatan?}] }` | `{ items }` |
 | DELETE | `/api/leads/:no` | manajer | `{ mode:"anonimkan"|"hapus", alasan? }` | `{ ok }` |
-| GET | `/api/export.csv` | semua yang login | - | unduhan CSV |
+| GET | `/api/export.csv` | semua yang login (PIC: prospek miliknya) | - | unduhan CSV |
 
 #### Pengaturan & pengguna (manajer)
 | Method | Path | Body | Response |
@@ -190,7 +190,7 @@ SLA dalam **jam kerja** (Senin–Jumat 09.00–17.00). Skor total dihitung dari 
 | Method | Path | Peran | Body/Query | Response |
 |---|---|---|---|---|
 | GET | `/api/clients` | login | - | `{ items:[{id,nama,jenis,alamat,kota,bidangUsaha,situsWeb,jumlah_inquiry,inquiry_terakhir}] }` |
-| GET | `/api/clients/:id` | login (PIC dibatasi) | - | profil + `leads[]` + `contacts[]` |
+| GET | `/api/clients/:id` | login | - | profil + `leads[]` + `contacts[]` + `kontakTerbatas` (`true` dan `contacts` kosong bila PIC tidak menangani klien ini) |
 | PUT | `/api/clients/:id` | manajer | `{nama_instansi?,jenis_instansi?,alamat?,kota?,bidang_usaha?,situs_web?}` | profil klien |
 | GET | `/api/clients/:id/contacts` | login (PIC dibatasi) | - | `{ items }` |
 | POST | `/api/clients/:id/contacts` | manajer/pic akses | `{nama,jabatan?,email?,telepon?,utama?}` | kontak (201) |

@@ -37,7 +37,7 @@ Proposal hanya mensyaratkan "framework yang disepakati tim, basis data relasiona
 |---|---|---|
 | **Calon klien / pengunjung** | Publik, tanpa akun | Membaca profil, layanan, produk; mengirim inquiry; cek status tiket |
 | **Administrator** | Semua | Menugaskan PIC, mengubah tahapan, mengatur bobot skor & SLA, kelola pengguna, log audit |
-| **PIC penjualan** | Hanya prospek yang ditugaskan kepadanya | Ubah tahapan, catat aktivitas & pengingat, kirim email |
+| **PIC penjualan** | Melihat dashboard, pipeline, dan semua prospek; hanya mengubah prospek yang ditugaskan kepadanya. Kontak, dokumen, pesan, dan aktivitas prospek PIC lain disembunyikan | Ubah tahapan, catat aktivitas & pengingat, kirim email. Menu Tugas hanya berisi tugasnya sendiri; Manajer dan Owner melihat tugas semua PIC |
 | **Manajer** | Baca saja | Melihat seluruh prospek, dashboard, log audit |
 
 Struktur organisasi IBB (hasil wawancara): General Manager mengoordinasikan Product Manager (delivery), Sales/Marketing Supervisor (alur permintaan hingga pemesanan), dan Tim Sales (proposal, presentasi, follow-up).

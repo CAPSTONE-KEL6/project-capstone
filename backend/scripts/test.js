@@ -152,8 +152,24 @@ async function postInquiry(overrides = {}, file) {
     const R = (await call('POST', '/api/login', { email: 'rina@uji.local', password: 'password-rina-uji' })).c;
     const D = (await call('POST', '/api/login', { email: 'dimas@uji.local', password: 'password-dimas-uji' })).c;
     const O = (await call('POST', '/api/login', { email: 'owner@uji.local', password: 'password-owner-uji!' })).c;
-    assert.equal((await call('GET', '/api/state', null, R)).j.leads.length, 1); assert.equal((await call('GET', '/api/state', null, D)).j.leads.length, 0); ok('PIC hanya melihat prospek miliknya');
-    assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 2 }, D)).s, 404); ok('PIC lain tidak dapat membuka prospek orang lain');
+    const lihat = async (c) => (await call('GET', '/api/state', null, c)).j.leads;
+    const lA = await lihat(A), lR = await lihat(R), lD = await lihat(D), nomor = (x) => x.map((l) => `${l.no}|${l.stage}|${l.skor}|${l.due}`);
+    assert.ok(lA.length >= 2); assert.deepEqual(nomor(lR), nomor(lA)); assert.deepEqual(nomor(lD), nomor(lA)); ok('PIC baru melihat dashboard dan pipeline yang sama dengan Manajer');
+    const punyaR = lR.find((x) => x.no === lead.no), dariD = lD.find((x) => x.no === lead.no);
+    assert.equal(punyaR.email, 'budi@bumn.co.id'); assert.ok(punyaR.acts.length && punyaR.file && !punyaR.terbatas); ok('PIC pemilik melihat kontak, aktivitas, dan dokumen prospeknya');
+    const detailD = (await call('GET', `/api/leads/${lead.no}`, null, D)).j;
+    for (const x of [dariD, detailD]) { assert.deepEqual([x.nama, x.email, x.telepon, x.file, x.acts.length, x.terbatas], ['', '', '', '', 0, true]); assert.ok(x.legal.every((i) => i.catatan === '')); }
+    assert.ok(!JSON.stringify([dariD, detailD]).includes('budi@bumn.co.id')); ok('data pribadi prospek PIC lain dikosongkan oleh server');
+    for (const [m, p, b] of [['POST', 'stage', { to: 2 }], ['POST', 'activities', { jenis: 'Catatan', catatan: 'x' }], ['POST', 'email', { subjek: 'x', isi: 'x' }], ['POST', 'messages', { isi: 'x' }], ['GET', 'messages'], ['GET', 'file'], ['GET', 'legal'], ['PUT', 'legal', { items: [{ komponen: 'NIB', status: 'lengkap' }] }]]) {
+      assert.equal((await call(m, `/api/leads/${lead.no}/${p}`, b, D)).s, 403, `${m} ${p}`);
+    }
+    assert.equal((await call('PUT', `/api/leads/${lead.no}`, { nilai_estimasi: 1 }, D)).s, 403); assert.equal((await lihat(A)).find((x) => x.no === lead.no).stage, 1); ok('PIC lain tidak dapat mengubah prospek atau membuka dokumen dan pesannya');
+    const klien = (await call('GET', '/api/clients', null, D)).j.items; assert.ok(klien.length >= 1);
+    const kD = (await call('GET', `/api/clients/${lead.clientId}`, null, D)).j, kR = (await call('GET', `/api/clients/${lead.clientId}`, null, R)).j;
+    assert.equal(kD.contacts.length, 0); assert.equal(kD.kontakTerbatas, true); assert.ok(kR.contacts.length >= 1); assert.equal(kR.kontakTerbatas, false);
+    assert.equal((await call('GET', `/api/clients/${lead.clientId}/contacts`, null, D)).s, 404); ok('klien terlihat semua PIC, kontaknya hanya untuk yang menangani');
+    const csvD = await (await fetch(base + '/api/export.csv', { headers: { Cookie: D } })).text(); assert.ok(!/IBB-/.test(csvD));
+    assert.match(await (await fetch(base + '/api/export.csv', { headers: { Cookie: R } })).text(), /IBB-/); ok('ekspor CSV PIC hanya berisi prospeknya sendiri');
     assert.equal((await call('POST', `/api/leads/${lead.no}/pic`, { pic_id: dimas.id }, R)).s, 403); ok('PIC tidak dapat menugaskan PIC');
     assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 2 }, O)).s, 403); assert.equal((await call('PUT', '/api/config', { cfg }, O)).s, 403); ok('Owner (admin) tidak dapat mengubah prospek atau pengaturan (hanya pantau)');
     assert.equal((await call('PUT', '/api/config', { cfg }, R)).s, 403); ok('PIC tidak dapat mengubah pengaturan');
@@ -347,7 +363,7 @@ async function postInquiry(overrides = {}, file) {
     assert.equal((await call('PUT', `/api/leads/${v1no}`, { nilai_estimasi: null, perkiraan_closing: '' }, A)).s, 200); assert.equal((await leadOf(v1no)).nilaiEstimasi, null); ok('nilai dan target closing dapat dikosongkan');
     await call('POST', `/api/leads/${v1no}/messages`, { isi: 'Halo klien' }, A);
     assert.equal((await call('GET', `/api/leads/${v1no}/messages`, null, A)).j.items[0].isi, 'Halo klien'); assert.equal((await leadOf(v1no)).first, null);
-    assert.equal((await call('GET', `/api/leads/${v1no}/messages`, null, Dm)).s, 404); ok('pesan: terbaca staf berwenang, tidak dihitung sebagai respons SLA');
+    assert.equal((await call('GET', `/api/leads/${v1no}/messages`, null, Dm)).s, 403); ok('pesan: terbaca staf berwenang, tidak dihitung sebagai respons SLA');
 
     console.log('Ketahanan');
     assert.equal((await call('POST', `/api/users/${rina.id}/toggle`, {}, A)).s, 200);

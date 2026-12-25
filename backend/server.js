@@ -210,7 +210,8 @@ app.get('/api/staff-path', auth(), (req, res) => res.json({ path: STAFF_PATHS[re
 const canEdit = (u, l) => u.peran === 'manajer' || (u.peran === 'pic' && l.pic_id === u.id);
 const getLead = async (req, res) => {
   const l = await L.rawLead(req.params.no);
-  if (!l || (req.user.peran === 'pic' && l.pic_id !== req.user.id)) { res.status(404).json({ error: 'Prospek tidak ditemukan.' }); return null; }
+  if (!l) { res.status(404).json({ error: 'Prospek tidak ditemukan.' }); return null; }
+  if (req.user.peran === 'pic' && l.pic_id !== req.user.id) { res.status(403).json({ error: 'Prospek ini tidak ditugaskan kepada Anda.' }); return null; }
   return l;
 };
 // Respons pertama (SLA) hanya dihitung bila klien benar-benar dihubungi, bukan saat kartu digeser atau catatan internal ditulis.
@@ -235,9 +236,9 @@ app.get('/api/leads', auth(), async (req, res) => {
 });
 app.get('/api/leads/:no', auth(), async (req, res) => {
   const l = await L.leadByNo(req.params.no);
-  if (!l || (req.user.peran === 'pic' && l.picId !== req.user.id)) return res.status(404).json({ error: 'Prospek tidak ditemukan.' });
+  if (!l) return res.status(404).json({ error: 'Prospek tidak ditemukan.' });
   await L.audit(req.user.nama, 'Detail prospek dibuka', l.instansi, l.no, undefined, req.user.id);
-  res.json(l);
+  res.json(L.redactFor(req.user, l));
 });
 app.get('/api/dashboard', auth('manajer', 'admin'), async (req, res) => {
   const hari = Number(req.query.hari);
@@ -247,13 +248,13 @@ app.get('/api/reminders', auth(), async (req, res) => res.json({ items: await L.
 app.get('/api/notifications', auth(), async (req, res) => res.json({ items: await L.listNotifications(req.user.id) }));
 app.post('/api/notifications/read', auth(), async (req, res) => { await L.markNotificationsRead(req.user.id); res.json({ ok: true }); });
 app.get('/api/clients', auth(), async (req, res) => {
-  const own = req.user.peran === 'pic' ? 'where exists(select 1 from leads l join inquiries i on i.id=l.inquiry_id where i.client_id=c.id and l.pic_id=$1)' : '';
   const rows = await all(`select c.id, c.nama_instansi nama, c.jenis_instansi jenis, c.alamat, c.kota, c.bidang_usaha "bidangUsaha", c.situs_web "situsWeb",
     count(i.id)::int jumlah_inquiry, max(epoch_ms(i.dibuat_pada)) inquiry_terakhir
-    from clients c left join inquiries i on i.client_id=c.id ${own}
-    group by c.id order by inquiry_terakhir desc nulls last`, req.user.peran === 'pic' ? [req.user.id] : []);
+    from clients c left join inquiries i on i.client_id=c.id
+    group by c.id order by inquiry_terakhir desc nulls last`);
   res.json({ items: rows });
 });
+// Kontak klien hanya untuk Manajer, Owner, dan PIC yang menangani prospek klien itu. Profil dan daftar prospeknya terlihat semua staf.
 async function clientAccess(id, user) {
   if (!Number.isInteger(id)) return null;
   const own = user.peran === 'pic' ? 'and exists(select 1 from leads l join inquiries i on i.id=l.inquiry_id where i.client_id=c.id and l.pic_id=$2)' : '';
@@ -262,14 +263,14 @@ async function clientAccess(id, user) {
 }
 app.get('/api/clients/:id', auth(), async (req, res) => {
   const id = Number(req.params.id);
-  const c = await clientAccess(id, req.user);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Klien tidak valid.' });
+  const c = await clientAccess(id, { peran: 'manajer' });
   if (!c) return res.status(404).json({ error: 'Klien tidak ditemukan.' });
-  const params = req.user.peran === 'pic' ? [id, req.user.id] : [id];
+  const boleh = !!(await clientAccess(id, req.user));
   const leads = await all(`select i.nomor_tiket no, k.nama kat, l.tahapan stage, l.prioritas prio, l.skor, epoch_ms(i.dibuat_pada) created
     from inquiries i join leads l on l.inquiry_id=i.id join service_categories k on k.id=i.kategori_id
-    where i.client_id=$1 ${req.user.peran === 'pic' ? 'and l.pic_id=$2' : ''} order by i.dibuat_pada desc`, params);
-  res.json({ ...c, leads, contacts: await L.contactsFor(id) });
+    where i.client_id=$1 order by i.dibuat_pada desc`, [id]);
+  res.json({ ...c, leads, contacts: boleh ? await L.contactsFor(id) : [], kontakTerbatas: !boleh });
 });
 app.get('/api/clients/:id/contacts', auth(), async (req, res) => {
   const id = Number(req.params.id);
@@ -462,7 +463,7 @@ app.delete('/api/leads/:no', auth('manajer'), async (req, res) => {
 
 app.get('/api/export.csv', auth(), async (req, res) => {
   const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-  const rows = [['Tiket', 'Masuk', 'Instansi', 'Jenis', 'Kategori', 'Skor', 'Prioritas', 'Tahapan', 'PIC', 'Batas SLA', 'Respons pertama', 'Hasil', 'Nilai estimasi', 'Sumber', 'Telepon']].concat((await L.leadsFor(req.user)).map((l) => [l.no, new Date(l.created).toISOString(), l.instansi, l.jenis, l.kat, l.skor, l.prio, ST[l.stage], l.pic || '', new Date(l.due).toISOString(), l.first ? new Date(l.first).toISOString() : '', l.hasil || '', l.nilaiEstimasi ?? '', l.src, l.telepon]));
+  const rows = [['Tiket', 'Masuk', 'Instansi', 'Jenis', 'Kategori', 'Skor', 'Prioritas', 'Tahapan', 'PIC', 'Batas SLA', 'Respons pertama', 'Hasil', 'Nilai estimasi', 'Sumber', 'Telepon']].concat((await L.leadsFor(req.user)).filter((l) => !l.terbatas).map((l) => [l.no, new Date(l.created).toISOString(), l.instansi, l.jenis, l.kat, l.skor, l.prio, ST[l.stage], l.pic || '', new Date(l.due).toISOString(), l.first ? new Date(l.first).toISOString() : '', l.hasil || '', l.nilaiEstimasi ?? '', l.src, l.telepon]));
   await L.audit(req.user.nama, 'Ekspor CSV', rows.length - 1 + ' baris', '', undefined, req.user.id);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="prospek-ibb.csv"');
   res.send('\ufeff' + rows.map((r) => r.map(q).join(',')).join('\r\n'));
