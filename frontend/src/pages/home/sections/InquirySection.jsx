@@ -1,4 +1,4 @@
-import { Container, ScrollReveal, Section, SectionHeading } from '../../../design-system/index.js';
+import { Container, InteractiveGrid, ScrollReveal, Section, SectionHeading, Tray } from '../../../design-system/index.js';
 import { STAGGER_SECONDS } from '../../../design-system/tokens/motion.js';
 import { closingCallToAction } from '../../../content/companyProfile.js';
 import { INQUIRY_SECTION_ID } from '../../../content/siteNavigation.js';
@@ -9,12 +9,18 @@ import styles from './InquirySection.module.css';
 /* Ajakan penutup beranda sekaligus tujuan CTA "Ajukan Kebutuhan" dari semua halaman. Kontak langsung di samping formulir. */
 export function InquirySection() {
   return (
-    <Section id={INQUIRY_SECTION_ID} hasDivider labelledBy="judul-inquiry">
+    <Section id={INQUIRY_SECTION_ID} labelledBy="judul-inquiry">
       <Container className={styles.layout}>
         <div className={styles.request}>
-          <SectionHeading id="judul-inquiry" title={closingCallToAction.title} lead={closingCallToAction.lead} />
-          <ScrollReveal className={styles.formCard} delay={STAGGER_SECONDS}>
-            <InquiryForm />
+          <SectionHeading
+            id="judul-inquiry"
+            title={closingCallToAction.title}
+            lead={closingCallToAction.lead}
+          />
+          <ScrollReveal delay={STAGGER_SECONDS}>
+            <Tray faceClassName={styles.formCard}>
+              <InquiryForm />
+            </Tray>
           </ScrollReveal>
         </div>
 
@@ -24,6 +30,7 @@ export function InquirySection() {
           delay={STAGGER_SECONDS * 2}
           aria-labelledby="judul-kontak"
         >
+          <InteractiveGrid />
           <h3 id="judul-kontak" className={styles.contactTitle}>
             Hubungi Kami
           </h3>

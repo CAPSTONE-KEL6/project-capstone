@@ -6,7 +6,7 @@ import styles from './OfficeSection.module.css';
 
 export function OfficeSection() {
   return (
-    <Section id={OFFICE_SECTION_ID} tone="white" hasDivider labelledBy="judul-kantor">
+    <Section id={OFFICE_SECTION_ID} tone="mint" labelledBy="judul-kantor">
       <Container className={styles.layout}>
         <SectionHeading id="judul-kantor" title={contact.title} lead={contact.lead} />
         <ScrollReveal className={styles.details}>

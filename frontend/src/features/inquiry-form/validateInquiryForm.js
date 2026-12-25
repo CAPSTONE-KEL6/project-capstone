@@ -4,11 +4,15 @@
  */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_PATTERN = /^\+?[\d\s().-]+$/;
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 export const INQUIRY_LIMITS = {
   nameMaxLength: 100,
   emailMaxLength: 120,
+  phoneMaxLength: 25,
+  phoneMinDigits: 8,
+  phoneMaxDigits: 15,
   institutionMaxLength: 150,
   descriptionMaxLength: 3000,
   attachmentMaxMegabytes: 5,
@@ -43,6 +47,22 @@ function validateEmail(email) {
   return undefined;
 }
 
+function validatePhone(phone) {
+  const trimmedPhone = phone.trim();
+  if (!trimmedPhone) {
+    return undefined;
+  }
+  const digitCount = trimmedPhone.replace(/\D/g, '').length;
+  if (
+    !PHONE_PATTERN.test(trimmedPhone) ||
+    digitCount < INQUIRY_LIMITS.phoneMinDigits ||
+    digitCount > INQUIRY_LIMITS.phoneMaxDigits
+  ) {
+    return 'Nomor telepon belum benar, contoh: 0812 3456 7890.';
+  }
+  return undefined;
+}
+
 function validateVolume(volume) {
   const trimmed = volume.trim();
   if (!trimmed) {
@@ -59,6 +79,7 @@ export function validateInquiryForm(values, attachment) {
   const errors = {
     nama: values.nama.trim() ? undefined : 'Isi nama lengkap Anda.',
     email: validateEmail(values.email),
+    telepon: validatePhone(values.telepon),
     instansi: values.instansi.trim() ? undefined : 'Isi nama instansi Anda.',
     jenis: values.jenis ? undefined : 'Pilih jenis instansi.',
     kategori: values.kategori ? undefined : 'Pilih kategori kebutuhan.',

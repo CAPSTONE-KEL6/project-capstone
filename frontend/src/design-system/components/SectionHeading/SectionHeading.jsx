@@ -11,8 +11,8 @@ const ALIGN_CLASS_NAMES = {
 };
 
 /**
- * Judul section besar + satu kalimat pengantar opsional, selalu rata kiri kecuali judul pendek tanpa
- * isi panjang (`align="center"`). Judul dan pengantar muncul pelan saat section masuk layar.
+ * Judul section besar + satu kalimat pengantar opsional, rata kiri secara bawaan. Tanpa label di atas
+ * judul dan tanpa frasa berwarna; keduanya hanya milik hero. Muncul pelan saat section masuk layar.
  * `action`: satu tombol atau tautan ke halaman detail, sejajar di kanan judul pada layar lebar.
  * `id` dipakai Section lewat `labelledBy`.
  */

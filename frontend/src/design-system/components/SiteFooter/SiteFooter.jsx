@@ -7,9 +7,10 @@ import styles from './SiteFooter.module.css';
  * Footer korporat: identitas, kelompok tautan ke halaman nyata (termasuk Login Staf sebagai teks),
  * kontak lengkap, dan hak cipta.
  * - `linkGroups`: { id, title, links: { label, to }[] }[]
+ * - `shortName`: tulisan hiasan di dasar halaman, maksimal beberapa huruf
  * - `contact`: { companyName, email, phoneHref, phoneLabel, addressLines, officeHours }
  */
-export function SiteFooter({ description, linkGroups, contact }) {
+export function SiteFooter({ description, linkGroups, contact, shortName }) {
   const currentYear = new Date().getFullYear();
 
   return (
@@ -63,6 +64,11 @@ export function SiteFooter({ description, linkGroups, contact }) {
           © {currentYear} {contact.companyName}. Seluruh hak cipta dilindungi.
         </p>
       </Container>
+      {shortName && (
+        <div className={styles.word} aria-hidden="true">
+          {shortName}
+        </div>
+      )}
     </footer>
   );
 }

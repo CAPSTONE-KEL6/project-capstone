@@ -1,15 +1,14 @@
-import { Accordion, Container, Grid, Section, SectionHeading } from '../../../design-system/index.js';
+import { Accordion, Container, Section, SectionHeading } from '../../../design-system/index.js';
 import { frequentQuestions } from '../../../content/frequentQuestions.js';
+import styles from './FaqSection.module.css';
 
-/* Tanya-jawab yang jawabannya fakta sistem; judul di kiri, daftar di kanan (grid 5/7). */
+/* Judul di kiri, tanya-jawab di kanan. Jawabannya fakta sistem; satu jawaban terbuka pada satu waktu. */
 export function FaqSection() {
   return (
-    <Section id="tanya-jawab" hasDivider labelledBy="judul-tanya-jawab">
-      <Container>
-        <Grid layout="split-5-7" align="start">
-          <SectionHeading id="judul-tanya-jawab" title="Pertanyaan umum" />
-          <Accordion items={frequentQuestions} />
-        </Grid>
+    <Section id="tanya-jawab" tone="mint" labelledBy="judul-tanya-jawab">
+      <Container className={styles.layout}>
+        <SectionHeading id="judul-tanya-jawab" title="Pertanyaan umum" />
+        <Accordion items={frequentQuestions} defaultOpenId={frequentQuestions[0].id} />
       </Container>
     </Section>
   );

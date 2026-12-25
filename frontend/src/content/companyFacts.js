@@ -14,5 +14,5 @@ export const companyFacts = [
   { label: `Berdiri di ${company.city}`, value: company.foundedYear, countFrom: FOUNDED_YEAR_COUNT_FROM },
   { label: 'Layanan TI', value: services.length },
   { label: 'Produk uang elektronik dan komponen', value: products.length },
-  { label: 'Mitra pengadaan', value: partners.length },
+  { label: 'Mitra', value: partners.length },
 ];

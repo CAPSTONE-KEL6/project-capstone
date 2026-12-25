@@ -71,3 +71,7 @@
     grid-column: 1 / -1;
   }
 }
+
+.privacyNote {
+  font-size: var(--font-size-sm);
+}

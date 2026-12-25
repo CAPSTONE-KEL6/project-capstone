@@ -1,9 +1,11 @@
-/* Radius lembut ala Apple tetapi berjenjang per jenis elemen; hanya header kapsul yang berbentuk pil. */
+/* Radius berjenjang: bingkai 28, kartu di dalamnya 20, panel kecil 14, kontrol 10; tombol dan label berbentuk pil. */
 :root {
   --radius-tag: 4px;
-  --radius-control: 8px;
-  --radius-button: 12px;
-  --radius-card: 16px;
-  --radius-dialog: 20px;
+  --radius-control: 10px;
+  --radius-button: 999px;
+  --radius-panel: 14px;
+  --radius-card: 20px;
+  --radius-tray: 28px;
+  --radius-dialog: 24px;
   --radius-capsule: 999px;
 }

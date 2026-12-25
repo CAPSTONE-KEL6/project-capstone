@@ -1,7 +1,9 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Minus, Plus } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { DURATION_SECONDS, EASING } from '../../tokens/motion.js';
+import { joinClassNames } from '../../joinClassNames.js';
+import { Tray } from '../Tray/Tray.jsx';
 import styles from './Accordion.module.css';
 
 const PANEL_TRANSITION = { duration: DURATION_SECONDS.slow, ease: EASING.emphasized };
@@ -10,21 +12,23 @@ const PANEL_TRANSITION = { duration: DURATION_SECONDS.slow, ease: EASING.emphasi
  * Daftar tanya-jawab yang bisa dibuka satu per satu. Setiap pertanyaan adalah tombol di dalam
  * judul (h3) dengan aria-expanded, sehingga bisa dipakai dengan Tab, Enter, dan Spasi.
  * Panel membuka dengan tinggi yang mengalir halus; reduced motion membuatnya langsung tampil.
+ * Pertanyaan bernomor di dalam bingkai tray; ikon plus berputar menjadi silang saat terbuka.
+ * `defaultOpenId`: item yang terbuka sejak awal.
  * `items`: { id, question, answer }[]; `answer` berupa teks atau elemen.
  */
-export function Accordion({ items, headingLevel = 'h3' }) {
-  const [openItemId, setOpenItemId] = useState(null);
+export function Accordion({ items, headingLevel = 'h3', defaultOpenId = null }) {
+  const [openItemId, setOpenItemId] = useState(defaultOpenId);
   const baseId = useId();
   const HeadingTag = headingLevel;
 
   return (
-    <div className={styles.accordion}>
-      {items.map((item) => {
+    <Tray faceClassName={styles.accordion}>
+      {items.map((item, index) => {
         const isOpen = openItemId === item.id;
         const buttonId = `${baseId}-${item.id}-tombol`;
         const panelId = `${baseId}-${item.id}-isi`;
         return (
-          <div key={item.id} className={styles.item}>
+          <div key={item.id} className={joinClassNames(styles.item, isOpen && styles.itemOpen)}>
             <HeadingTag className={styles.heading}>
               <button
                 id={buttonId}
@@ -34,12 +38,13 @@ export function Accordion({ items, headingLevel = 'h3' }) {
                 aria-controls={panelId}
                 onClick={() => setOpenItemId(isOpen ? null : item.id)}
               >
-                <span>{item.question}</span>
-                {isOpen ? (
-                  <Minus className={styles.icon} aria-hidden="true" />
-                ) : (
-                  <Plus className={styles.icon} aria-hidden="true" />
-                )}
+                <span className={styles.number} aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className={styles.question}>{item.question}</span>
+                <span className={styles.icon} aria-hidden="true">
+                  <Plus />
+                </span>
               </button>
             </HeadingTag>
             <AnimatePresence initial={false}>
@@ -61,6 +66,6 @@ export function Accordion({ items, headingLevel = 'h3' }) {
           </div>
         );
       })}
-    </div>
+    </Tray>
   );
 }

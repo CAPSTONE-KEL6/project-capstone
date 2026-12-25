@@ -46,9 +46,9 @@ export const GALLERY_SCRUB_SECONDS = 0.6;
 
 export const PAGE_TRANSITION_OFFSET_PX = 16;
 
-/* Header menyusut menjadi kapsul sepanjang 160 px scroll pertama; warna teks berganti di tengahnya. */
-export const HEADER_CAPSULE_SCROLL_RANGE_PX = 160;
-export const HEADER_CONDENSED_THRESHOLD_PX = 80;
+/* Header berubah menjadi bar putih mengambang begitu halaman digulir melewati 8 px. */
+export const HEADER_CONDENSED_THRESHOLD_PX = 8;
+
 
 /* Mega menu: jeda sebelum menutup agar tidak berkedip saat kursor berpindah dari tombol ke panel. */
 export const MEGA_MENU_CLOSE_DELAY_MS = 160;

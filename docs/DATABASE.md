@@ -60,7 +60,7 @@ erDiagram
 |---|---|
 | `clients` | Profil instansi B2B (nama unik, jenis BUMN/BUMD/Swasta, alamat, kota, bidang usaha, situs web). Satu instansi bisa punya banyak inquiry; klien ganda bisa digabung |
 | `contacts` | Kontak per klien (nama, jabatan, email, telepon, utama). Satu klien bisa punya beberapa kontak; kontak utama inquiry ikut dibuat otomatis |
-| `inquiries` | Isi formulir: nomor tiket `IBB-YYMM-NNNN`, kontak, kategori, target, anggaran, volume, keterangan, jadwal, persetujuan UU PDP + waktu, sumber, hash kode akses, `kode_kedaluwarsa`, penanda anonimisasi/penghapusan/retensi |
+| `inquiries` | Isi formulir: nomor tiket `IBB-YYMM-NNNN`, kontak, kategori, target, anggaran, volume, keterangan, jadwal, persetujuan UU PDP + waktu, sumber, hash kode akses, `kode_kedaluwarsa`, penanda anonimisasi/penghapusan/retensi. Data pribadi dianonimkan otomatis 1 tahun setelah prospek Won/Lost (`RETENTION_DAYS`, bawaan 365) |
 | `attachments` | Metadata lampiran PDF/DOCX (nama asli, nama acak di `data/uploads/`, tipe, ukuran) |
 | `leads` | Prospek dari tiap inquiry: PIC, skor, prioritas, tahapan, batas SLA, respons pertama, rincian skor (`jsonb`), hasil/alas an kalah, `nilai_estimasi`, `perkiraan_closing` |
 | `legal_checklist` | Checklist kelengkapan legal per inquiry (akta/NIB/NPWP/SPPKP/penawaran/kontrak) + status/catatan |

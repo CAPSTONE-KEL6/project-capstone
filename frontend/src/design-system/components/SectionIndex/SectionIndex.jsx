@@ -11,7 +11,7 @@ export function SectionIndex({ label, items, activeId, className }) {
   return (
     <nav className={joinClassNames(styles.sectionIndex, className)} aria-label={label}>
       <ol className={styles.list}>
-        {items.map((item, index) => {
+        {items.map((item) => {
           const isActive = item.id === activeId;
           return (
             <li key={item.id}>
@@ -20,9 +20,6 @@ export function SectionIndex({ label, items, activeId, className }) {
                 href={`#${item.id}`}
                 aria-current={isActive ? 'true' : undefined}
               >
-                <span className={styles.number} aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
                 {item.label}
               </a>
             </li>

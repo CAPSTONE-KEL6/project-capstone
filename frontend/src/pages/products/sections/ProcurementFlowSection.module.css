@@ -1,4 +1,117 @@
-.layout {
+.section {
+  --segment-surface: rgb(0 31 63 / 0.1);
+}
+
+.control {
+  display: flex;
+  margin-block: var(--space-4) var(--space-3);
+}
+
+.panels {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--grid-gap);
+}
+
+.summary,
+.details {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+  border-radius: var(--radius-tray);
+}
+
+.summary {
+  --color-text: var(--color-text-inverse);
+  --color-text-muted: var(--color-neutral-on-dark-muted);
+  --color-focus-ring: var(--color-accent);
+
+  background: var(--gradient-panel-dark);
+  color: var(--color-text);
+}
+
+.summaryTitle {
+  font-size: var(--font-size-3xl);
+  line-height: var(--line-height-tight);
+}
+
+.summaryText {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.facts {
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--color-border-on-dark);
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  font-weight: var(--font-weight-medium);
+  text-align: right;
+}
+
+.details {
+  --color-text-muted: var(--color-neutral-700);
+
+  background-color: var(--color-surface-raised);
+}
+
+.detailsTitle {
+  font-weight: var(--font-weight-semibold);
+}
+
+.steps {
+  display: grid;
+  margin-top: var(--space-2);
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block: 1.25rem;
+}
+
+.steps li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.number {
+  min-width: 1.25rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepTitle {
+  font-size: 1.0625rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.stepText {
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+}
+
+@media (--viewport-lg) {
+  /* Tinggi tetap agar halaman tidak melompat saat pilihan berganti. */
+  .panels {
+    grid-template-columns: 5fr 7fr;
+    min-height: 27rem;
+  }
+
+  .summary,
+  .details {
+    padding: var(--space-4);
+  }
 }

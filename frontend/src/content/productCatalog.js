@@ -2,7 +2,7 @@
  * Produk uang elektronik dan komponen. Teks diambil apa adanya dari situs lama (backend/public/index.html);
  * hanya ditambah koma di tempat yang di situs lama tidak bertanda baca.
  * `summary` adalah potongan deskripsi untuk beranda.
- * `inquiryCategory` mengisi otomatis kategori di formulir saat pengunjung menekan "Diskusikan kebutuhan".
+ * `inquiryCategory` adalah kategori formulir untuk produk ini; halaman Produk sengaja tanpa tombol ke formulir.
  */
 
 const CARD_AND_CHIP_CATEGORY = 'Kartu dan Chip Uang Elektronik';
@@ -10,13 +10,16 @@ const CARD_AND_CHIP_CATEGORY = 'Kartu dan Chip Uang Elektronik';
 export const productsPageContent = {
   label: 'Produk',
   title: 'Produk untuk kebutuhan transaksi dan teknologi',
-  lead: 'Pilihan produk uang elektronik dan komponen pendukung untuk kebutuhan distribusi, operasional, serta pengadaan organisasi. Ketersediaan dan spesifikasi dapat dikonsultasikan sesuai kebutuhan.',
-  image: {
-    src: '/images/products/tapcash-card.jpg',
-    width: 1920,
-    height: 1080,
-    alt: 'Kartu TapCash BNI',
-  },
+  lead: 'Aplikasi siap pakai, kartu uang elektronik, dan chip untuk operasional serta pengadaan organisasi. Ketersediaan dan spesifikasi dapat dikonsultasikan.',
+  images: [
+    {
+      src: '/images/services/software-code-laptop.webp',
+      width: 1600,
+      height: 1067,
+      alt: 'Layar laptop menampilkan kode program',
+    },
+    { src: '/images/products/emoney-chip.jpg', width: 707, height: 544, alt: 'Chip pada kartu uang elektronik' },
+  ],
 };
 
 export const products = [
@@ -55,6 +58,35 @@ export const products = [
   },
 ];
 
+/*
+ * Katalog software dari wawancara direksi (disampaikan 2026-12-25). Dipisah dari `products` karena belum
+ * ada gambar, nama resmi, dan rincian fitur; lengkapi di sini setelah perusahaan mengirimkannya.
+ */
+export const softwareCatalog = {
+  title: 'Katalog software',
+  lead: 'Aplikasi untuk kepatuhan, pembelajaran, dan integrasi sistem. Rincian fitur dapat dikonsultasikan dengan tim kami.',
+  items: [
+    {
+      id: 'aplikasi-pdp',
+      name: 'Aplikasi Pelindungan Data Pribadi (PDP)',
+      description: 'Aplikasi untuk mendukung organisasi mengelola pelindungan data pribadi.',
+      inquiryCategory: 'Pengembangan Perangkat Lunak',
+    },
+    {
+      id: 'lms',
+      name: 'Learning Management System (LMS)',
+      description: 'Platform pembelajaran online yang biasa digunakan di perbankan nasional.',
+      inquiryCategory: 'Pengembangan Perangkat Lunak',
+    },
+    {
+      id: 'esb',
+      name: 'Enterprise Service Bus (ESB)',
+      description: 'Aplikasi untuk menghubungkan dan mengonfigurasi banyak sistem. IBB berperan sebagai reseller.',
+      inquiryCategory: 'Pengadaan Hardware & Software',
+    },
+  ],
+};
+
 /* Alur kebutuhan produk dari situs lama: tiga langkah sesuai proses nyata, bukan template. */
 export const procurementSteps = [
   {
@@ -73,3 +105,55 @@ export const procurementSteps = [
     description: 'Konsultasi dan penanganan kebutuhan sesuai kesepakatan bersama.',
   },
 ];
+
+/* Alur khusus chip dari wawancara direksi: ada verifikasi perusahaan sebelum penawaran (SPH). */
+export const chipProcurement = {
+  lead: 'Pengadaan chip harus memenuhi standar yang berlaku, jadi kami memverifikasi perusahaan Anda sebelum mengirim penawaran.',
+  steps: [
+    {
+      id: 'data-perusahaan',
+      title: 'Kirim kebutuhan dan data perusahaan',
+      description: 'Isi formulir dengan jumlah chip, tujuan penggunaan, dan data perusahaan Anda.',
+    },
+    {
+      id: 'verifikasi',
+      title: 'Verifikasi perusahaan dan izin',
+      description: 'Tim kami memeriksa data dan dokumen perizinan yang diperlukan.',
+    },
+    {
+      id: 'sph',
+      title: 'Terima SPH lewat email',
+      description: 'Surat Penawaran Harga dikirim ke email yang Anda cantumkan.',
+    },
+  ],
+};
+
+/* Pilihan alur di halaman Produk. */
+export const procurementFlows = {
+  title: 'Alur pengadaan kartu dan chip',
+  lead: 'Pilih produknya untuk melihat tahap dan hal yang perlu disiapkan.',
+  options: [
+    {
+      id: 'kartu',
+      label: 'Kartu',
+      title: 'Pengadaan kartu',
+      summary: 'Kartu uang elektronik untuk pengadaan korporasi.',
+      facts: [
+        { label: 'Produk', value: 'TapCash, Mandiri e-Money' },
+        { label: 'Respons', value: 'Paling lama 2 hari kerja' },
+      ],
+      steps: procurementSteps,
+    },
+    {
+      id: 'chip',
+      label: 'Chip',
+      title: 'Pengadaan chip',
+      summary: chipProcurement.lead,
+      facts: [
+        { label: 'Verifikasi', value: 'Data dan izin perusahaan' },
+        { label: 'Penawaran', value: 'SPH lewat email' },
+      ],
+      steps: chipProcurement.steps,
+    },
+  ],
+};

@@ -48,9 +48,10 @@ Struktur organisasi IBB (hasil wawancara): General Manager mengoordinasikan Prod
 - Beranda: perkenalan, nilai layanan, 2 CTA ("Ajukan Kebutuhan" & "Lihat Layanan")
 - Profil / Tentang Kami: sejarah, visi-misi (tidak berubah), kompetensi
 - Layanan: kategori layanan
-- Produk: TapCash, Mandiri e-Money, chip kartu uang elektronik, plus alur pengadaan
-- Mitra / Pengalaman: klien yang disetujui (PT PNRI, PT Carsindo Tiga Perkasa, M-Pro, PT Pura Barutama)
+- Produk: TapCash, Mandiri e-Money, chip kartu uang elektronik, katalog software (PDP, LMS, ESB), plus alur pengadaan dan alur khusus chip
+- Mitra / Pengalaman: semua mitra dari situs lama (Kementerian Sosial RI, Pupuk Sriwidjaja, Pupuk Kujang, Bayer Indonesia, Asuransi Jasindo, HIPMI Banten, Bina Tani Lestari, Koperasi Condong Garut Sejahtera, PT PNRI, PT Cardsindo Tiga Perkasa, PT Maha Properti Indonesia (M-Pro), PT Pura Barutama)
 - Kontak
+- Kebijakan Privasi
 - Formulir Inquiry
 - Cek Status Tiket (nomor tiket + kode akses)
 
@@ -61,7 +62,10 @@ Struktur organisasi IBB (hasil wawancara): General Manager mengoordinasikan Prod
 - Papan pipeline (kanban)
 - Detail prospek: skor, SLA, riwayat tahapan, aktivitas, lampiran, balas email
 - Aktivitas & pengingat
-- Profil klien (semua inquiry dari satu instansi)
+- Nilai estimasi, target closing, pesan ke klien, dan checklist dokumen legal di detail prospek
+- Laporan: win rate, nilai, alasan kalah, kinerja PIC (Manajer dan Owner)
+- Profil klien (semua inquiry dari satu instansi), kontak, dan penggabungan klien dobel
+- Ganti password sendiri
 - Pengaturan: bobot skor, batas SLA, kelola pengguna, log audit
 
 Logo memakai **logo lama** perusahaan (hasil wawancara).
@@ -93,6 +97,7 @@ Logo memakai **logo lama** perusahaan (hasil wawancara).
 |---|---|---|
 | Nama lengkap | Ya | maks. 100 karakter |
 | Email | Ya | format valid |
+| Nomor telepon / WhatsApp | Opsional | 8 sampai 15 angka |
 | Asal instansi | Ya | maks. 150 karakter |
 | Jenis instansi | Ya | BUMN, Swasta, BUMD |
 | Kategori layanan | Ya | lihat daftar di `docs/API.md` |
@@ -122,6 +127,8 @@ Prinsip: kolom wajib dibatasi; anggaran, lampiran, dan jadwal opsional (Tabel 12
 | Sedang | 40–69 | 1 hari kerja |
 | Rendah | 0–39 | 2 hari kerja |
 
+Respons pertama dihitung saat klien benar-benar dihubungi: email dari CRM terkirim, atau staf mencatat aktivitas Email, Telepon / WhatsApp, atau Rapat. Menggeser kartu dan catatan internal tidak dihitung.
+
 Jam kerja: Senin–Jumat 09.00–17.00. Bobot dan batas SLA **harus bisa diubah admin tanpa mengubah kode** (NFR-08).
 
 **Tahapan pipeline:** Baru → Dikualifikasi → Konsultasi → Penawaran → Won / Lost.
@@ -148,7 +155,7 @@ Standar UI: **ISO 9241-210** (human-centred design) dan **WCAG 2.2**.
 - Validasi sisi server, kueri berparameter, output di-encode (cegah XSS/injeksi)
 - Unggahan: batas tipe dan 5 MB, nama acak, disimpan di luar folder publik
 - Tautan status: token acak panjang, tanpa data sensitif di URL
-- Persetujuan eksplisit, retensi data, dan mekanisme penghapusan (UU PDP)
+- Persetujuan eksplisit, retensi data 1 tahun setelah Won/Lost (keputusan 2026-12-25), dan mekanisme penghapusan (UU PDP)
 - Anti-spam formulir: captcha (proposal) atau honeypot, ditambah rate limit
 
 ## 9. Di luar ruang lingkup
@@ -186,8 +193,8 @@ Payment gateway, keranjang belanja, transaksi pembayaran, e-signature, manajemen
 | 9 | SLA maksimal | Respons <= 24 jam | Perlu keputusan bisnis; teknis jam kerja (Tinggi 2j, Sedang 8j, Rendah 16j) |
 | 10 | Indikator manajemen | Stok vs PO, SLA PO, delivery, pembayaran | Di luar ruang lingkup CRM-lite |
 | 11 | Frontend | React | Paralel: frontend React ada; CRM internal juga ada di `backend/public` (shell CRM) |
-| 12 | Kontak/klien B2B | Beberapa kontak per perusahaan, profil klien lengkap, merge duplikat | Selesai backend P3: `contacts`, profil klien, merge endpoint |
-| 13 | Laporan manajer | Win rate, konversi kategori, alasan kalah, kinerja PIC/sumber | Selesai backend P3: `GET /api/dashboard` diperkaya |
+| 12 | Kontak/klien B2B | Beberapa kontak per perusahaan, profil klien lengkap, merge duplikat | Selesai backend dan CRM (menu Klien) |
+| 13 | Laporan manajer | Win rate, konversi kategori, alasan kalah, kinerja PIC/sumber | Selesai backend dan CRM (menu Laporan) |
 
 ## 12. Dokumen terkait
 

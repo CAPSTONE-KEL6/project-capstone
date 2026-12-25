@@ -1,3 +1,4 @@
+import { ArrowRight } from '@phosphor-icons/react';
 import { Link } from 'react-router';
 import { joinClassNames } from '../../joinClassNames.js';
 import { Spinner } from '../Spinner/Spinner.jsx';
@@ -20,6 +21,7 @@ const SIZE_CLASS_NAMES = {
  * Tombol aksi. `to` dirender sebagai Link router (pindah halaman tanpa memuat ulang), `href` sebagai <a>
  * (tautan luar, mailto, tel), dan tanpa keduanya sebagai <button> (aksi).
  * `accent` hanya untuk permukaan gelap (lime di atas navy), sesuai DESIGN.md.
+ * `hasArrow` menambah panah dalam lingkaran di kanan, untuk ajakan utama yang membuka halaman atau formulir.
  * `isLoading` menonaktifkan tombol dan menampilkan spinner; teks tombol tetap menjelaskan aksinya.
  */
 export function Button({
@@ -29,6 +31,7 @@ export function Button({
   to,
   leadingIcon,
   trailingIcon,
+  hasArrow = false,
   isLoading = false,
   disabled,
   type = 'button',
@@ -55,6 +58,11 @@ export function Button({
       {trailingIcon && (
         <span className={styles.icon} aria-hidden="true">
           {trailingIcon}
+        </span>
+      )}
+      {hasArrow && (
+        <span className={styles.arrow} aria-hidden="true">
+          <ArrowRight weight="bold" />
         </span>
       )}
     </>

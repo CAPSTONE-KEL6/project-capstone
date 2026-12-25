@@ -25,6 +25,8 @@
   --color-mantis-subtle: #eef8ec;
   --color-lime-hover: #e7ef7d;
   --color-green-subtle: #f0f8f3;
+  /* Bingkai kartu (tray): Praxeti White yang digelapkan sedikit. */
+  --color-paper-tray: #e6eadb;
 
   /* Lapisan transparan untuk elemen di atas permukaan gelap. */
   --color-paper-alpha-12: rgb(246 247 237 / 0.12);
@@ -51,13 +53,19 @@
   --color-status-success-surface: var(--color-green-subtle);
 
   /* Token semantik, dipakai oleh komponen. */
-  --color-surface-page: var(--color-neutral-white);
+  --color-surface-page: var(--color-brand-paper);
   --color-surface-soft: var(--color-brand-paper);
+  --color-surface-tray: var(--color-paper-tray);
+  --color-surface-tint: var(--color-mantis-subtle);
+  /* Section berwarna: teks sekunder tetap lolos kontras di atasnya. */
+  --color-surface-mint: #dcebd2;
   --color-surface-raised: var(--color-neutral-white);
   --color-surface-dark: var(--color-brand-navy);
   --color-text: var(--color-brand-navy);
   --color-text-muted: var(--color-neutral-700);
   --color-text-inverse: var(--color-brand-paper);
+  /* Satu frasa kunci di judul: 4,65:1 di Praxeti White, 5,01:1 di putih. Di latar gelap menjadi lime. */
+  --color-text-accent: var(--color-brand-green);
   --color-border: var(--color-neutral-200);
   /* Batas kontrol form wajib 3:1 terhadap latar (WCAG 1.4.11): 4,09:1 di putih. */
   --color-border-control: var(--color-neutral-500);
@@ -81,16 +89,19 @@
   --color-disabled-surface: var(--color-neutral-200);
   --color-disabled-text: var(--color-neutral-700);
 
-  /* Lapisan di atas foto hero: navy pekat di sisi teks agar teks putih selalu lolos kontras. */
-  --gradient-hero-overlay: linear-gradient(
-    90deg,
-    var(--color-brand-navy) 0%,
-    rgb(0 31 63 / 0.88) 40%,
-    rgb(0 31 63 / 0.35) 100%
-  );
-  --gradient-hero-overlay-mobile: linear-gradient(
-    180deg,
-    rgb(0 31 63 / 0.86) 0%,
-    var(--color-brand-navy) 75%
-  );
+  /* Hero dan panel penutup: navy ke biru ke hijau, dengan cahaya lime dari bawah (contoh gradien MP076). */
+  --gradient-hero:
+    radial-gradient(60% 42% at 50% 100%, #f1f5b4 0, rgb(219 230 76 / 0.8) 35%, rgb(219 230 76 / 0) 100%),
+    linear-gradient(180deg, var(--color-brand-navy) 0, var(--color-brand-blue) 46%, var(--color-brand-green) 76%, var(--color-brand-mantis) 100%);
+  /* Pembuka halaman dalam: sisi kiri tetap gelap untuk teks, cahaya hijau dan lime di kanan bawah. */
+  --gradient-page-hero:
+    radial-gradient(45% 70% at 92% 108%, rgb(219 230 76 / 0.95) 0, rgb(116 195 101 / 0.75) 45%, rgb(116 195 101 / 0) 100%),
+    linear-gradient(115deg, var(--color-brand-navy) 0, var(--color-brand-blue) 52%, var(--color-brand-green) 100%);
+  --gradient-section-blue: linear-gradient(120deg, var(--color-brand-navy) 0, var(--color-brand-blue) 100%);
+  --gradient-closing:
+    radial-gradient(60% 90% at 88% 122%, var(--color-brand-lime), rgb(116 195 101 / 0.6) 45%, rgb(116 195 101 / 0)),
+    linear-gradient(var(--color-brand-navy), #0d3468);
+  --gradient-panel-dark:
+    radial-gradient(circle at 100% 100%, var(--color-brand-blue), transparent 65%),
+    linear-gradient(var(--color-brand-navy), var(--color-brand-navy));
 }

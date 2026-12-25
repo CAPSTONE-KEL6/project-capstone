@@ -15,7 +15,7 @@ const ST = ['Baru', 'Dikualifikasi', 'Konsultasi', 'Penawaran', 'Selesai'];
 const HASIL = ['menang', 'kalah'];
 const LEGAL_COMPONENTS = ['akta', 'NIB', 'NPWP', 'identitas_pengurus', 'perizinan_khusus', 'pks_po'];
 const STATUS_ACCESS_TTL_DAYS = Math.min(Math.max(Number(process.env.STATUS_ACCESS_TTL_DAYS) || 90, 1), 3650);
-const RETENTION_DAYS = Math.min(Math.max(Number(process.env.RETENTION_DAYS) || 730, 30), 36500);
+const RETENTION_DAYS = Math.min(Math.max(Number(process.env.RETENTION_DAYS) || 365, 30), 36500);
 const CAPTCHA_TTL_MS = 5 * 60e3;
 const CAPTCHA_SECRET = process.env.CAPTCHA_SECRET || crypto.randomBytes(24).toString('hex');
 const CAPTCHA_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -163,6 +163,15 @@ async function ticketNo(d, c) {
   return p + String(r.m + 1).padStart(4, '0');
 }
 
+/* Nomor telepon disimpan tanpa spasi dan tanda baca, mis. "+62 812-3456" menjadi "+628123456".
+   Hasil: '' bila kosong, null bila bukan nomor telepon (8 sampai 15 angka). */
+function cleanPhone(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  if (s.length > 40 || !/^\+?[\d\s().-]+$/.test(s)) return null;
+  const n = s.replace(/[\s().-]/g, '');
+  return /^\+?\d{8,15}$/.test(n) ? n : null;
+}
 async function createInquiry(d, file, actor, opt = {}) {
   const at = opt.at || Date.now();
   return tx(async (c) => {
@@ -185,7 +194,7 @@ async function createInquiry(d, file, actor, opt = {}) {
     await query('insert into stage_history(lead_id,dari,ke,oleh,waktu) values($1,$2,$3,$4,$5)', [l.id, '-', 'Baru', 'Sistem', ts(at)], c);
     await query('insert into legal_checklist(inquiry_id,komponen) select $1,k from unnest($2::varchar[]) k', [i.id, LEGAL_COMPONENTS], c);
     await query('update contacts set utama=false where client_id=$1 and utama', [cl.id], c);
-    await query('insert into contacts(client_id,inquiry_id,nama,email,utama) values($1,$2,$3,$4,true)', [cl.id, i.id, d.nama, d.email], c);
+    await query('insert into contacts(client_id,inquiry_id,nama,email,telepon,utama) values($1,$2,$3,$4,$5,true)', [cl.id, i.id, d.nama, d.email, d.telepon || ''], c);
     if (file) {
       await query('insert into attachments(inquiry_id,nama_berkas,nama_simpan,tipe,ukuran_kb) values($1,$2,$3,$4,$5)',
         [i.id, file.nama, file.simpan, file.tipe, Math.ceil(file.size / 1024)], c);
@@ -203,6 +212,9 @@ const LEAD_SQL = `select nomor_tiket no, nama_kontak nama, email, nama_instansi 
   epoch_ms(batas_sla) due, epoch_ms(respons_pertama) first, rincian_skor parts,
   hasil, alasan_kalah "alasanKalah", nilai_estimasi "nilaiEstimasi", mata_uang "mataUang", epoch_ms(ditutup_pada) "ditutupPada",
   perkiraan_closing::text "perkiraanClosing",
+  coalesce((select k.telepon from contacts k where k.client_id=v_prospek.client_id and k.telepon<>''
+    and (k.inquiry_id=v_prospek.inquiry_id or (k.email<>'' and lower(k.email)=lower(v_prospek.email)))
+    order by (k.inquiry_id=v_prospek.inquiry_id) desc nulls last, k.id desc limit 1), '') telepon,
   client_alamat "clientAlamat", client_kota "clientKota", client_bidang_usaha "clientBidangUsaha", client_situs_web "clientSitusWeb"
   from v_prospek`;
 
@@ -215,6 +227,7 @@ function buildLeadWhere(user, f = {}) {
   if (f.pic) { p.push(Number(f.pic)); w.push(`pic_id=$${p.length}`); }
   if (f.unassigned) { w.push('pic_id is null'); }
   if (f.kat) { p.push(f.kat); w.push(`kategori=$${p.length}`); }
+  if (f.days) { p.push(f.days); w.push(`dibuat_pada >= now() - $${p.length}::int * interval '1 day'`); }
   if (f.hasil) { p.push(f.hasil); w.push(`hasil=$${p.length}`); }
   return { where: w.length ? ' where ' + w.join(' and ') : '', p };
 }
@@ -255,8 +268,17 @@ async function leadByNo(no, c) {
 const rawLead = (no, c) => one(`select l.id lid, l.pic_id, l.tahapan, l.respons_pertama, l.hasil, i.id iid, i.email, i.nama_kontak, i.nomor_tiket no
   from leads l join inquiries i on i.id=l.inquiry_id where i.nomor_tiket=$1 and i.dianonimkan_pada is null and i.dihapus_pada is null`, [no], c);
 
-async function dashboard(user, c) {
-  const { where, p } = buildLeadWhere(user, {});
+/* Penanda perubahan data untuk pembaruan otomatis CRM: berubah setiap ada catatan audit baru, kecuali
+   aksi yang tidak mengubah data. Jumlah id ikut dihitung agar transaksi yang selesai belakangan tetap terdeteksi. */
+const AKSI_BACA = ['Login', 'Login gagal', 'Detail prospek dibuka', 'Dokumen diunduh', 'Ekspor CSV'];
+async function dataVersion(c) {
+  const r = await one(`select coalesce(max(id),0)::text || '.' || coalesce(sum(id),0)::text v
+    from (select id from audit_log where aksi <> all($1) order by id desc limit 50) x`, [AKSI_BACA], c);
+  return r.v;
+}
+
+async function dashboard(user, days = 0, c) { // days: hanya prospek yang masuk N hari terakhir; 0 = semua
+  const { where, p } = buildLeadWhere(user, { days });
   const base = 'from v_prospek' + where;
   const and = (cond) => where ? `${base} and ${cond}` : `${base} where ${cond}`;
   const summary = await one(`select count(*) total,
@@ -267,7 +289,9 @@ async function dashboard(user, c) {
     count(*) filter (where status_sla='Melewati SLA' and respons_pertama is null) melewati_sla,
     count(*) filter (where respons_pertama is not null and respons_pertama <= batas_sla) sla_terpenuhi,
     count(*) filter (where respons_pertama is not null) sudah_direspons,
-    coalesce(sum(nilai_estimasi) filter (where hasil='menang'),0) nilai_menang
+    coalesce(sum(nilai_estimasi) filter (where hasil='menang'),0) nilai_menang,
+    coalesce(sum(nilai_estimasi) filter (where tahapan<4),0) nilai_berjalan,
+    count(*) filter (where tahapan<4 and nilai_estimasi is null) tanpa_nilai
     ${base}`, p, c);
   const funnel = await all(`select tahapan stage, count(*) c ${base} group by tahapan order by tahapan`, p, c);
   const byCat = await all(`select kategori kat, count(*) c ${base} group by kategori order by c desc`, p, c);
@@ -361,7 +385,8 @@ async function contactsFor(clientId, c) {
 }
 async function addContact(clientId, body, user, cOuter) {
   const run = async (c) => {
-    const nama = safeText(body.nama, 100), jabatan = safeText(body.jabatan, 100), email = safeText(body.email, 120), telepon = safeText(body.telepon, 30);
+    const nama = safeText(body.nama, 100), jabatan = safeText(body.jabatan, 100), email = safeText(body.email, 120), telepon = cleanPhone(body.telepon);
+    if (telepon === null) throw Object.assign(new Error('Nomor telepon tidak valid. Contoh: 0812 3456 7890.'), { status: 400 });
     if (!nama || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))) {
       throw Object.assign(new Error('Nama kontak wajib diisi dan format email harus valid.'), { status: 400 });
     }
@@ -425,6 +450,11 @@ async function mergeClients(targetId, sourceId, user, cOuter) {
     if (!target || !source) throw Object.assign(new Error('Klien tidak ditemukan.'), { status: 404 });
     await query('update inquiries set client_id=$1 where client_id=$2', [targetId, sourceId], c);
     await query('update contacts set client_id=$1 where client_id=$2', [targetId, sourceId], c);
+    // kontak ganda digabung ke yang paling lama; nomor teleponnya ikut dipindah agar tidak hilang
+    await query(`update contacts b set telepon=a.telepon from (
+        select distinct on (lower(email)) lower(email) email, telepon from contacts
+        where client_id=$1 and email<>'' and telepon<>'' order by lower(email), id desc) a
+      where b.client_id=$1 and b.telepon='' and lower(b.email)=a.email`, [targetId], c);
     // dedupe kontak sederhana berdasarkan email/nama+telepon
     await query(`delete from contacts a using contacts b
       where a.client_id=$1 and b.client_id=$1 and a.id > b.id
@@ -480,8 +510,12 @@ async function anonymizeInquiry(no, mode, actor, alasan = '', userId = null, cOu
   return files;
 }
 async function sweepRetention(days = RETENTION_DAYS) {
-  const rows = await all("select nomor_tiket no from inquiries where dianonimkan_pada is null and dihapus_pada is null and dibuat_pada < now() - $1::int * interval '1 day'", [days]);
-  for (const r of rows) await anonymizeInquiry(r.no, 'anonimkan', 'Sistem retensi', `Retensi ${days} hari (UU PDP)`);
+  // Dihitung sejak prospek ditutup (Won/Lost); prospek yang masih berjalan tidak tersentuh.
+  // Data lama tanpa ditutup_pada memakai waktu perpindahan tahap terakhir.
+  const rows = await all(`select i.nomor_tiket no from inquiries i join leads l on l.inquiry_id=i.id
+    where i.dianonimkan_pada is null and i.dihapus_pada is null and l.tahapan=4
+      and coalesce(l.ditutup_pada, (select max(h.waktu) from stage_history h where h.lead_id=l.id)) < now() - $1::int * interval '1 day'`, [days]);
+  for (const r of rows) await anonymizeInquiry(r.no, 'anonimkan', 'Sistem retensi', `Retensi ${days} hari setelah selesai (UU PDP)`);
   return rows.length;
 }
 
@@ -536,7 +570,7 @@ async function sendMail(to, subject, text, tiket = '', opt = {}) {
 
 module.exports = {
   db, tx, DATA, ST, HASIL, LEGAL_COMPONENTS, STATUS_ACCESS_TTL_DAYS, RETENTION_DAYS, LISTS, KET_KEYS, KAT_KEYS, VOL_KEYS,
-  categories, categoryByName, getCfg, setCfg, addWH, scoreOf, sha, ts, safeText, newCaptcha, verifyCaptcha,
+  categories, categoryByName, getCfg, setCfg, addWH, scoreOf, cleanPhone, dataVersion, sha, ts, safeText, newCaptcha, verifyCaptcha,
   audit, createInquiry, listLeads, leadsFor, leadByNo, rawLead, dashboard, remindersFor, notify, notifyRole, listNotifications, markNotificationsRead,
   throttleHit, throttleReset, sweepDueReminders, sendMail, transporter, ticketMessages, addTicketMessage,
   legalFor, setLegal, contactsFor, addContact, removeContact, updateClient, mergeClients, anonymizeInquiry, sweepRetention,

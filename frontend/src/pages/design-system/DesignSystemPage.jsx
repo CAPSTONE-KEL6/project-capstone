@@ -43,7 +43,7 @@ export function DesignSystemPage() {
             id="judul-design-system"
             headingLevel="h1"
             title="Design System IBB"
-            lead="Panduan visual Swiss + rasa Apple: grid 12 kolom, skala jarak 8 px, Inter besar dan tenang, putih dan navy dengan Mantis untuk aksi utama. Halaman hanya merangkai komponen dari frontend/src/design-system."
+            lead="Panduan visual situs: grid 12 kolom, skala jarak 8 px, Figtree, dan section berwarna dari palet MP076. Halaman hanya merangkai komponen dari frontend/src/design-system."
           />
         </Container>
       </Section>

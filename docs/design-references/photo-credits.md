@@ -20,6 +20,7 @@ Lisensi: [Unsplash License](https://unsplash.com/license). Bebas dipakai untuk k
 Catatan:
 - Foto papan sirkuit menampilkan logo kecil Raspberry Pi yang tidak menonjol.
 - Foto meja kerja (`workstation-desk.webp`) sangat gelap; logo kecil di laptop tertutup dan monitor nyaris tidak terlihat.
+- `products/tapcash-card-cutout.webp` adalah `tapcash-card.jpg` yang latar putihnya dihapus untuk hero beranda (2026-12-25); kartunya sendiri tidak diubah.
 - Foto produk (`images/products/`) berasal dari situs lama tim dan izin pemakaiannya masih perlu dikonfirmasi (DESIGN.md bagian 11).
 
 ## Logo mitra
@@ -29,6 +30,13 @@ Pemilik menyetujui pengambilan logo dari situs resmi masing-masing mitra (2026-1
 | File | Mitra | Sumber resmi | Catatan |
 |---|---|---|---|
 | `pnri.png` | PT PNRI (Percetakan Negara Republik Indonesia) | https://pnri.co.id/id/wp-content/uploads/2020/12/cropped-cropped-logo-pnri-bumn-2020-1.png | Header resmi pnri.co.id menggabungkan logo BUMN dan logo PNRI dalam satu file. Hanya bagian logo PNRI (oval kanan, 66 x 43 px) yang dipotong; logo BUMN tidak dipakai. Server pnri.co.id tidak bisa dihubungi dari jaringan pengembang, jadi file diambil dari arsip halaman beranda resminya di Wayback Machine (snapshot 2026-11-21): https://web.archive.org/web/20261121215427/https://pnri.co.id/id/. Resolusi rendah; minta file logo PNRI yang lebih besar bila ada. |
+| `kemensos.svg` | Kementerian Sosial RI | https://commons.wikimedia.org/wiki/File:Logo_of_the_Ministry_of_Social_Affairs_of_the_Republic_of_Indonesia.svg | Wikimedia Commons, karena kemensos.go.id menolak akses otomatis. Diunduh 2026-12-25. |
+| `pusri.png` | Pupuk Sriwidjaja | https://www.pusri.co.id/assets/img/logo.png | Situs resmi hanya menyediakan versi putih; warnanya diubah menjadi hitam agar terbaca di latar terang. Minta versi berwarna bila ada. |
+| `pupuk-kujang.png` | Pupuk Kujang | https://pupuk-kujang.co.id/ (logo_pkc_light) | Hanya lambangnya; tulisan putih di bawahnya dipotong karena tidak terbaca di latar terang. Diperkecil. |
+| `bayer.svg` | Bayer Indonesia | https://www.bayer.com/id-id/indonesia | Apa adanya. |
+| `asuransi-jasindo.png` | Asuransi Jasindo | https://jasindo.co.id/templates/images/img_logo_jasindo.png | Tepi kosong dipotong. |
+| `hipmi.png` | HIPMI Banten | https://commons.wikimedia.org/wiki/File:Logo_HIPMI.png | Wikimedia Commons, karena hipmi.org tidak bisa dihubungi. Situs lama menulis "HIMPI". |
+| (tidak ada) | Bina Tani Lestari, Koperasi Condong Garut Sejahtera | | Logo resmi tidak ditemukan, ditampilkan sebagai nama. |
 | (tidak ada) | PT Cardsindo Tiga Perkasa | https://www.cardsindo.com/ | Nama ditetapkan user 2026-12-21. Header situs resminya memakai logo Peruri Smart Card (merek induk), bukan logo Cardsindo sendiri, jadi ditampilkan sebagai nama perusahaan. |
-| `maha-properti.png` | M-Pro (sementara: PT Maha Properti Indonesia Tbk) | https://mahaproperti.co.id/images/logo-mahaproperti.png (dari https://mahaproperti.co.id/en/) | **Sementara, perlu konfirmasi.** User meminta situs ini dipakai dulu karena situs resmi M-Pro belum pasti. Diperkecil ke 640 px lebar tanpa perubahan bentuk atau warna. |
+| `maha-properti.png` | PT Maha Properti Indonesia (M-Pro) | https://mahaproperti.co.id/images/logo-mahaproperti.png (dari https://mahaproperti.co.id/en/) | Dikonfirmasi user 2026-12-25: M-Pro adalah PT Maha Properti Indonesia. Diperkecil ke 640 px lebar tanpa perubahan bentuk atau warna. |
 | `pura-group.png` | PT Pura Barutama (Pura Group) | https://puragroup.com/assets/frontend/svg/pura-group-horizontal-black.svg | Logo merek Pura yang juga dipakai situs unit PT Pura Barutama sendiri (https://puraoffset.com/). SVG resmi 3,1 MB dirender apa adanya ke PNG 666 x 108 px dengan Chrome headless. |

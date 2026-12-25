@@ -5,6 +5,9 @@ const TONE_CLASS_NAMES = {
   paper: styles.tonePaper,
   white: styles.toneWhite,
   navy: styles.toneNavy,
+  mint: styles.toneMint,
+  lime: styles.toneLime,
+  blue: styles.toneBlue,
 };
 
 const SPACING_CLASS_NAMES = {
@@ -14,10 +17,12 @@ const SPACING_CLASS_NAMES = {
 
 /**
  * Pembungkus section halaman. Aturan latar (DESIGN.md bagian Tata letak):
- * - `white`: bawaan untuk isi utama
- * - `paper`: abu lembut untuk blok kerja (daftar kartu foto, formulir) agar terpisah dari section putih
+ * - `white`: bawaan untuk isi utama, memakai latar halaman (Praxeti White)
+ * - `paper`: blok kerja; saat ini sewarna dengan latar halaman, dipisah oleh kartu putih di dalamnya
  * - `navy`: pernyataan singkat berhuruf besar (visi-misi); tone ini sekaligus mengganti token teks,
  *   tautan, dan cincin fokus sehingga komponen di dalamnya memakai warna untuk latar gelap
+ * - `mint`, `lime`, `blue`: section berwarna selebar layar agar halaman tidak krem terus; jangan dua
+ *   section berwarna sama berurutan
  * `spacing`: `roomy` untuk section isi, `compact` untuk pita pendek. `hasDivider` memberi garis atas
  * saat dua section putih berurutan.
  */

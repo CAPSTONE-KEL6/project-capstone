@@ -1,11 +1,11 @@
 /*
- * Inter. Ukuran mengikuti patokan pemilik (situs bakmiekembar.vercel.app diukur di 1440 px, 2026-12-21):
- * isi 18 px, pengantar 20 px bobot 500, tautan navbar dan tombol 16 sampai 17 px tebal; judul Inter 600
- * dengan skala tenang: h1 sekitar 56 sampai 64 px, h2 36 sampai 44 px, h3 20 sampai 24 px.
- * clamp() mengecilkan semuanya secara wajar sampai lebar 375 px.
+ * Figtree untuk semua teks (permintaan pemilik 2026-12-25). Skala mengikuti tema pilihan pemilik (2026-12-25): h1 38 sampai 62 px dan h2 29 sampai 42 px
+ * bobot 500 dengan huruf rapat, h3 20 px bobot 600, pengantar 18 px, isi 16 px, tombol 15 px.
+ * clamp() mengecilkan judul secara wajar sampai lebar 320 px.
  */
 :root {
-  --font-family-base: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-base: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-heading: var(--font-family-base);
   /* Hanya untuk nomor tiket dan kode akses (ciri khas situs), dari font sistem tanpa unduhan. */
   --font-family-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
 
@@ -13,31 +13,31 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-  --font-weight-heading: 600;
+  --font-weight-heading: 500;
 
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
-  /* Teks isi: 16 px di ponsel, 18 px di laptop lebar. */
-  --font-size-base: clamp(1rem, 0.875rem + 0.28vw, 1.125rem);
-  /* Pengantar section dan hero: 18 sampai 20 px. */
-  --font-size-md: clamp(1.0625rem, 0.95rem + 0.35vw, 1.25rem);
+  --font-size-base: 1rem;
+  /* Pengantar section dan hero: 16 sampai 18 px. */
+  --font-size-md: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
   --font-size-lg: 1.25rem;
   --font-size-xl: 1.5rem;
   --font-size-2xl: clamp(1.5rem, 1.2rem + 0.9vw, 2rem);
-  --font-size-3xl: clamp(2rem, 1.5rem + 1.4vw, 2.75rem);
+  --font-size-3xl: clamp(1.8125rem, 1.5rem + 1.2vw, 2.625rem);
   --font-size-display: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem);
-  --font-size-hero: clamp(2.5rem, 1.6rem + 2.8vw, 4rem);
+  --font-size-hero: clamp(2.125rem, 1.6rem + 2.4vw, 3.875rem);
   /* Navbar dan tombol memakai ukuran tetap agar tidak membesar ikut teks isi. */
-  --font-size-nav: 0.875rem;
-  --font-size-button: 1.0625rem;
+  --font-size-nav: 0.9375rem;
+  --font-size-button: 0.9375rem;
 
-  --letter-spacing-display: -0.03em;
-  --line-height-tight: 1.15;
+  --letter-spacing-display: -0.035em;
+  --line-height-tight: 1.14;
   --line-height-snug: 1.35;
   --line-height-lead: 1.52;
   --line-height-body: 1.6;
 
-  --letter-spacing-heading: -0.02em;
+  --letter-spacing-heading: -0.027em;
+  --letter-spacing-subheading: -0.012em;
   /* Kode yang harus disalin pengunjung (nomor tiket, kode akses): huruf sedikit renggang agar mudah dibaca. */
   --letter-spacing-code: 0.04em;
 

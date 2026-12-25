@@ -1,4 +1,12 @@
-/* Di grid, kotak logo mengisi kolomnya alih-alih memakai lebar tetap marquee. */
-.logo {
-  width: 100%;
+.partners {
+  padding-block: 2.75rem var(--space-section-bottom);
+  text-align: center;
+}
+
+.title {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: normal;
 }
