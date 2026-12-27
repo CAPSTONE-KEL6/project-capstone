@@ -12,6 +12,9 @@ types.setTypeParser(20, (v) => (v === null ? null : Number(v)));
 // numeric (bobot skor, jam SLA) dikembalikan sebagai number
 types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 
+// Jam kerja SLA dihitung dalam WIB.
+if (process.env.VERCEL) process.env.TZ = 'Asia/Jakarta';
+
 const DATABASE_URL = process.env.DATABASE_URL || 'postgres://postgres@localhost:5432/ibb';
 const isSupabase = /supabase\.(co|com)/.test(DATABASE_URL);
 const wantsSsl = process.env.PGSSL === 'true'

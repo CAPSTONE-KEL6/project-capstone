@@ -100,7 +100,7 @@ async function postInquiry(overrides = {}, file) {
     assert.equal(await count('select count(*) c from inquiries'), 0); ok('honeypot tidak membuat data');
     const r1 = await postInquiry({}, { name: 'KAK proyek.pdf', data: '%PDF-1.4 uji' }); assert.equal(r1.s, 200);
     assert.match(r1.j.no, /^IBB-\d{4}-0001$/); assert.equal(r1.j.kode.length, 10); ok('inquiry valid tersimpan: ' + r1.j.no);
-    assert.equal(fs.readdirSync(path.join(process.env.DATA_DIR, 'uploads')).length, 1); ok('dokumen tersimpan di luar folder publik');
+    assert.equal((await db.one('select count(*) c from attachments where isi is not null')).c, 1); ok('isi dokumen tersimpan di database');
     assert.equal(await count('select count(*) c from outbox where tiket=$1', [r1.j.no]), 1); ok('email konfirmasi dicatat ke outbox');
     assert.equal((await postInquiry({ volume: '-2' })).s, 400); ok('volume negatif ditolak');
     const volForm = { volume: '15000', telepon: '0812-3456-7890' };
@@ -271,13 +271,13 @@ async function postInquiry(overrides = {}, file) {
     assert.equal(priv.s, 200);
     assert.equal((await call('POST', `/api/leads/${priv.j.no}/messages`, { isi: 'Pesan pribadi' }, A)).s, 200);
     const pid = (await db.one('select id from inquiries where nomor_tiket=$1', [priv.j.no])).id;
-    const filesBefore = fs.readdirSync(path.join(process.env.DATA_DIR, 'uploads')).length;
+    const filesBefore = (await db.one('select count(*) c from attachments')).c;
     assert.equal((await call('DELETE', `/api/leads/${priv.j.no}`, { mode: 'anonimkan', alasan: 'Permintaan UU PDP' }, A)).s, 200);
     const pii = await db.one('select nama_kontak, email, dianonimkan_pada from inquiries where nomor_tiket=$1', [priv.j.no]);
     assert.equal(pii.nama_kontak, '[dianonimkan]'); assert.ok(pii.dianonimkan_pada);
     assert.equal(await count('select count(*) c from contacts where inquiry_id=$1', [pid]), 0);
     assert.equal(await count('select count(*) c from ticket_messages where inquiry_id=$1', [pid]), 0);
-    assert.equal(fs.readdirSync(path.join(process.env.DATA_DIR, 'uploads')).length, filesBefore - 1);
+    assert.equal((await db.one('select count(*) c from attachments')).c, filesBefore - 1);
     assert.equal((await call('GET', `/api/status?no=${priv.j.no}&kode=${priv.j.kode}`)).s, 404); ok('anonimisasi: PII, kontak, pesan & berkas dihapus, akses status ditutup');
     const del = await postInquiry({ nama: 'Hapus Satu', email: 'hapus@bumn.co.id' });
     assert.equal(del.s, 200);

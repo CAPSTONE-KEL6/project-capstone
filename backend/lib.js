@@ -3,13 +3,8 @@
 // Akses database lewat ./database.js (PostgreSQL).
 const nodemailer = require('nodemailer');
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 const db = require('./database');
 const { all, one, query, tx } = db;
-
-const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
-fs.mkdirSync(path.join(DATA, 'uploads'), { recursive: true });
 
 const ST = ['Baru', 'Dikualifikasi', 'Konsultasi', 'Penawaran', 'Selesai'];
 const HASIL = ['menang', 'kalah'];
@@ -136,7 +131,7 @@ async function newCaptcha(ip) {
   await query('insert into captcha_challenges(id,jawaban_hash,kedaluwarsa,alamat_ip) values($1,$2,$3,$4)',
     [id, captchaHash(id, jawaban), kedaluwarsa, String(ip || '').slice(0, 64)]);
   const out = { id, svg: captchaSvg(jawaban), kedaluwarsa: kedaluwarsa.getTime() };
-  if (process.env.NODE_ENV !== 'production') out.jawabanUji = jawaban;
+  if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) out.jawabanUji = jawaban;
   return out;
 }
 async function verifyCaptcha(id, jawaban, c) {
@@ -196,8 +191,8 @@ async function createInquiry(d, file, actor, opt = {}) {
     await query('update contacts set utama=false where client_id=$1 and utama', [cl.id], c);
     await query('insert into contacts(client_id,inquiry_id,nama,email,telepon,utama) values($1,$2,$3,$4,$5,true)', [cl.id, i.id, d.nama, d.email, d.telepon || ''], c);
     if (file) {
-      await query('insert into attachments(inquiry_id,nama_berkas,nama_simpan,tipe,ukuran_kb) values($1,$2,$3,$4,$5)',
-        [i.id, file.nama, file.simpan, file.tipe, Math.ceil(file.size / 1024)], c);
+      await query('insert into attachments(inquiry_id,nama_berkas,nama_simpan,tipe,ukuran_kb,isi) values($1,$2,$3,$4,$5,$6)',
+        [i.id, file.nama, file.simpan, file.tipe, Math.ceil(file.size / 1024), file.isi], c);
     }
     await audit(actor, 'Inquiry masuk', `${d.instansi} (${d.sumber || 'Formulir web'})`, no, c, opt.userId || null);
     await notifyRole('manajer', { jenis: 'inquiry_baru', judul: `Inquiry baru ${no}`, isi: `${d.instansi} - ${d.kat} (${sc.prio})`, tiket: no }, c);
@@ -491,8 +486,7 @@ async function anonymizeInquiry(no, mode, actor, alasan = '', userId = null, cOu
     const r = await one(`select i.id iid, i.nomor_tiket no, l.id lid
       from inquiries i join leads l on l.inquiry_id=i.id where i.nomor_tiket=$1`, [no], c);
     if (!r) throw Object.assign(new Error('Prospek tidak ditemukan.'), { status: 404 });
-    if (r.no === '[dianonimkan]' || r.no === '[dihapus]') return [];
-    const files = await all('select nama_simpan from attachments where inquiry_id=$1', [r.iid], c);
+    if (r.no === '[dianonimkan]' || r.no === '[dihapus]') return;
     await query('delete from ticket_messages where inquiry_id=$1', [r.iid], c);
     await query('delete from contacts where inquiry_id=$1', [r.iid], c);
     await query('delete from attachments where inquiry_id=$1', [r.iid], c);
@@ -507,11 +501,8 @@ async function anonymizeInquiry(no, mode, actor, alasan = '', userId = null, cOu
       where id=$1`, [r.iid, sha(crypto.randomBytes(16).toString('hex')), safeText(alasan, 200)], c);
     await query('update leads set hasil=null, alasan_kalah=\'\', nilai_estimasi=null where id=$1', [r.lid], c);
     await audit(actor, mode === 'hapus' ? 'Data prospek dihapus' : 'Data prospek dianonimkan', safeText(alasan, 200) || r.no, r.no, c, userId);
-    return files.map((f) => f.nama_simpan);
   };
-  const files = cOuter ? await run(cOuter) : await tx(run);
-  if (!cOuter) for (const simpan of files) fs.rm(path.join(DATA, 'uploads', simpan), { force: true }, () => {});
-  return files;
+  return cOuter ? run(cOuter) : tx(run);
 }
 async function sweepRetention(days = RETENTION_DAYS) {
   // Dihitung sejak prospek ditutup (Won/Lost); prospek yang masih berjalan tidak tersentuh.
@@ -573,7 +564,7 @@ async function sendMail(to, subject, text, tiket = '', opt = {}) {
 }
 
 module.exports = {
-  db, tx, DATA, ST, HASIL, LEGAL_COMPONENTS, STATUS_ACCESS_TTL_DAYS, RETENTION_DAYS, LISTS, KET_KEYS, KAT_KEYS, VOL_KEYS,
+  db, tx, ST, HASIL, LEGAL_COMPONENTS, STATUS_ACCESS_TTL_DAYS, RETENTION_DAYS, LISTS, KET_KEYS, KAT_KEYS, VOL_KEYS,
   categories, categoryByName, getCfg, setCfg, addWH, scoreOf, cleanPhone, dataVersion, sha, ts, safeText, newCaptcha, verifyCaptcha,
   audit, createInquiry, listLeads, leadsFor, redactFor, leadByNo, rawLead, dashboard, remindersFor, notify, notifyRole, listNotifications, markNotificationsRead,
   throttleHit, throttleReset, sweepDueReminders, sendMail, transporter, ticketMessages, addTicketMessage,
