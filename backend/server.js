@@ -5,6 +5,7 @@ const multer = require('multer');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { Readable } = require('stream');
 const L = require('./lib');
 const db = require('./database');
 const { ST, LISTS } = L;
@@ -12,11 +13,15 @@ const { all, one, query } = db;
 
 const app = express();
 app.disable('x-powered-by');
-if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
-const PROD = process.env.NODE_ENV === 'production';
+const VERCEL = !!process.env.VERCEL;
+if (process.env.TRUST_PROXY || VERCEL) app.set('trust proxy', 1);
+const PROD = VERCEL || process.env.NODE_ENV === 'production';
+if (VERCEL) {
+  // Tiap instance serverless punya memori sendiri, jadi nilai-nilai ini tidak boleh dibuat acak saat start.
+  const kurang = ['DATABASE_URL', 'CAPTCHA_SECRET', 'STAFF_PATH_ADMIN', 'STAFF_PATH_MANAJER', 'STAFF_PATH_PIC'].filter((k) => !process.env[k]);
+  if (kurang.length) throw new Error('Environment variable belum diisi di Vercel: ' + kurang.join(', '));
+}
 const PORT = process.env.PORT || 3000;
-const DATA_DIR = L.DATA || process.env.DATA_DIR || (process.env.VERCEL ? path.join('/tmp', 'ibb-data') : path.join(__dirname, 'data'));
-const UPLOADS = path.join(DATA_DIR, 'uploads');
 const INQUIRY_LIMIT = Number(process.env.INQUIRY_RATE_LIMIT) || 10;
 const HOME_URL = process.env.PUBLIC_URL || '/';
 const STAFF_PATHS = {};
@@ -46,6 +51,14 @@ app.use('/api', (req, res, next) => {
   next();
 });
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/cron', async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.get('authorization') !== `Bearer ${secret}`) return res.status(401).json({ error: 'Tidak berwenang.' });
+  await bersihkan();
+  await L.sweepDueReminders();
+  await L.sweepRetention();
+  res.json({ ok: true });
+});
 
 const tooMany = (res, retryAfterMs) => {
   if (retryAfterMs) res.setHeader('Retry-After', Math.ceil(retryAfterMs / 1000));
@@ -114,8 +127,7 @@ function saveFile(f) {
   if (!MAGIC[ext]) throw Object.assign(new Error('Dokumen harus berformat PDF atau DOCX.'), { status: 400 });
   if (!MAGIC[ext](f.buffer)) throw Object.assign(new Error('Isi berkas tidak sesuai dengan formatnya.'), { status: 400 });
   const simpan = crypto.randomBytes(16).toString('hex') + '.' + ext;
-  fs.writeFileSync(path.join(UPLOADS, simpan), f.buffer, { mode: 0o600 });
-  return { nama: path.basename(f.originalname).replace(/[^\w.\- ]/g, '_').slice(0, 120), simpan, tipe: ext, size: f.size };
+  return { nama: path.basename(f.originalname).replace(/[^\w.\- ]/g, '_').slice(0, 120), simpan, tipe: ext, size: f.size, isi: f.buffer };
 }
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 20 } });
 
@@ -131,7 +143,6 @@ app.post('/api/inquiries', (req, res, next) => {
     next();
   });
 }, async (req, res) => {
-  let file = null;
   try {
     const t = await L.throttleHit('inq:' + req.ip, INQUIRY_LIMIT, 3600e3);
     if (t.limited) return tooMany(res, t.retryAfterMs);
@@ -142,14 +153,15 @@ app.post('/api/inquiries', (req, res, next) => {
     }
     const v = await clean(req.body, false);
     if (v.error) return res.status(400).json({ error: v.error });
-    file = saveFile(req.file);
+    const file = saveFile(req.file);
     const r = await L.createInquiry(v.d, file, 'Pengunjung');
-    const base = process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
-    L.sendMail(v.d.email, `Permintaan Anda diterima (${r.no})`, `Yth. ${v.d.nama},\n\nTerima kasih telah menghubungi PT Indo Buana Berkah. Permintaan Anda untuk ${v.d.kat} telah kami terima.\n\nNomor tiket : ${r.no}\nKode akses  : ${r.kode}\nCek status  : ${base}/?tiket=${encodeURIComponent(r.no)}#cek-status\n\nTim kami akan menghubungi Anda paling lambat 2 hari kerja.\n\nSalam,\nPT Indo Buana Berkah`, r.no, { sensitive: true }).catch(() => {});
-    if (process.env.ADMIN_NOTIFY) L.sendMail(process.env.ADMIN_NOTIFY, `Inquiry baru ${r.no}: ${v.d.instansi}`, `${v.d.instansi} (${v.d.jenis}) mengajukan ${v.d.kat}.\nPrioritas ${r.prio} (skor ${r.skor}).`, r.no).catch(() => {});
+    const base = process.env.PUBLIC_URL?.replace(/\/+$/, '') || `${req.protocol}://${req.get('host')}`;
+    // Ditunggu sebelum membalas: di serverless, pekerjaan setelah respons bisa terhenti.
+    const emails = [L.sendMail(v.d.email, `Permintaan Anda diterima (${r.no})`, `Yth. ${v.d.nama},\n\nTerima kasih telah menghubungi PT Indo Buana Berkah. Permintaan Anda untuk ${v.d.kat} telah kami terima.\n\nNomor tiket : ${r.no}\nKode akses  : ${r.kode}\nCek status  : ${base}/?tiket=${encodeURIComponent(r.no)}#cek-status\n\nTim kami akan menghubungi Anda paling lambat 2 hari kerja.\n\nSalam,\nPT Indo Buana Berkah`, r.no, { sensitive: true })];
+    if (process.env.ADMIN_NOTIFY) emails.push(L.sendMail(process.env.ADMIN_NOTIFY, `Inquiry baru ${r.no}: ${v.d.instansi}`, `${v.d.instansi} (${v.d.jenis}) mengajukan ${v.d.kat}.\nPrioritas ${r.prio} (skor ${r.skor}).`, r.no));
+    await Promise.allSettled(emails);
     res.json({ no: r.no, kode: r.kode });
   } catch (e) {
-    if (file) fs.rm(path.join(UPLOADS, file.simpan), { force: true }, () => {});
     if (!e.status) console.error(e);
     res.status(e.status || 500).json({ error: e.status ? e.message : 'Terjadi kesalahan pada server.' });
   }
@@ -438,9 +450,13 @@ app.post('/api/leads/:no/messages', auth('manajer', 'pic', 'admin'), async (req,
 app.get('/api/leads/:no/file', auth(), async (req, res) => {
   const l = await getLead(req, res); if (!l) return;
   const f = await one('select * from attachments where inquiry_id=$1 order by id limit 1', [l.iid]);
-  if (!f) return res.status(404).json({ error: 'Tidak ada dokumen.' });
+  if (!f || !f.isi) return res.status(404).json({ error: 'Tidak ada dokumen.' });
   await L.audit(req.user.nama, 'Dokumen diunduh', f.nama_berkas, req.params.no, undefined, req.user.id);
-  res.download(path.join(UPLOADS, f.nama_simpan), f.nama_berkas);
+  // Dikirim bertahap (stream) agar berkas besar tidak terkena batas ukuran respons Vercel.
+  res.attachment(f.nama_berkas);
+  const potongan = [];
+  for (let i = 0; i < f.isi.length; i += 65536) potongan.push(f.isi.subarray(i, i + 65536));
+  Readable.from(potongan).pipe(res);
 });
 
 app.get('/api/leads/:no/legal', auth(), async (req, res) => {
@@ -534,14 +550,24 @@ for (const [peran, rute] of Object.entries(STAFF_PATHS)) {
     });
   });
 }
+
+const CRM_ASSETS = {
+  '/crm.js': path.join(__dirname, 'public', 'crm.js'),
+  '/crm.css': path.join(__dirname, 'public', 'crm.css'),
+  '/logo-ibb.png': path.join(__dirname, 'public', 'logo-ibb.png'),
+};
+for (const [rute, berkas] of Object.entries(CRM_ASSETS)) app.get(rute, (_req, res) => res.sendFile(berkas));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: PROD ? '1h' : 0 }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Tidak ditemukan.' }));
 app.use((err, req, res, next) => {
   if (!err.status) console.error(err);
   res.status(err.status || 500).json({ error: err.status ? err.message : 'Terjadi kesalahan pada server.' });
 });
-setInterval(() => query('delete from sessions where kedaluwarsa<now()').catch(() => {}), 3600e3).unref();
-setInterval(() => query("delete from auth_throttle where jendela_mulai < now() - interval '2 days' and (terkunci_sampai is null or terkunci_sampai < now())").catch(() => {}), 3600e3).unref();
+async function bersihkan() {
+  await query('delete from sessions where kedaluwarsa<now()');
+  await query("delete from auth_throttle where jendela_mulai < now() - interval '2 days' and (terkunci_sampai is null or terkunci_sampai < now())");
+}
+setInterval(() => bersihkan().catch(() => {}), 3600e3).unref();
 setInterval(() => L.sweepDueReminders().catch(() => {}), 30 * 60e3).unref();
 setInterval(() => L.sweepRetention().catch(() => {}), 6 * 3600e3).unref();
 
