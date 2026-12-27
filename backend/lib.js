@@ -8,8 +8,8 @@ const path = require('path');
 const db = require('./database');
 const { all, one, query, tx } = db;
 
-const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
-fs.mkdirSync(path.join(DATA, 'uploads'), { recursive: true });
+const DATA = process.env.DATA_DIR || (process.env.VERCEL ? path.join('/tmp', 'ibb-data') : path.join(__dirname, 'data'));
+try { fs.mkdirSync(path.join(DATA, 'uploads'), { recursive: true }); } catch {}
 
 const ST = ['Baru', 'Dikualifikasi', 'Konsultasi', 'Penawaran', 'Selesai'];
 const HASIL = ['menang', 'kalah'];
