@@ -15,7 +15,7 @@ export const INQUIRY_LIMITS = {
   phoneMaxDigits: 15,
   institutionMaxLength: 150,
   descriptionMaxLength: 3000,
-  attachmentMaxMegabytes: 5,
+  attachmentMaxMegabytes: 4,
   volumeMax: 1000000000,
 };
 
@@ -74,6 +74,38 @@ function validateVolume(volume) {
   return undefined;
 }
 
+/**
+ * Merapikan ketikan menjadi dd/mm/yy: garis miring ditambahkan otomatis, "5/1/27" menjadi "05/01/27",
+ * dan tahun empat angka diringkas ("2027" menjadi "27").
+ */
+export function formatShortDate(input) {
+  const padded = input
+    .replace(/[^\d/]/g, '')
+    .replace(/^(\d)\//, (_, day) => `0${day}/`)
+    .replace(/^(\d{2}\/)(\d)\//, (_, day, month) => `${day}0${month}/`);
+  const digits = padded.replace(/\D/g, '').slice(0, 8);
+  const year = digits.length === 8 ? digits.slice(6) : digits.slice(4);
+  return [digits.slice(0, 2), digits.slice(2, 4), year].filter(Boolean).join('/');
+}
+
+/** Tanggal hari ini menurut WIB sebagai yyyy-mm-dd, sama dengan pemeriksaan di server. */
+export function todayInJakarta() {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function validateSchedule(schedule) {
+  if (!schedule) {
+    return undefined;
+  }
+  const match = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(schedule);
+  const isoDate = match && `20${match[3]}-${match[2]}-${match[1]}`;
+  const date = isoDate && new Date(`${isoDate}T00:00:00Z`);
+  if (!match || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== isoDate) {
+    return 'Tanggal belum benar. Pilih dari kalender atau tulis dd/mm/yy.';
+  }
+  return isoDate < todayInJakarta() ? 'Tanggal konsultasi sudah lewat.' : undefined;
+}
+
 /** Mengembalikan objek { namaField: pesan } berisi field yang belum valid saja. */
 export function validateInquiryForm(values, attachment) {
   const errors = {
@@ -87,6 +119,7 @@ export function validateInquiryForm(values, attachment) {
     volume: validateVolume(values.volume),
     keterangan: values.keterangan.trim() ? undefined : 'Jelaskan kebutuhan Anda.',
     lampiran: validateAttachment(attachment),
+    jadwal: validateSchedule(values.jadwal),
     captcha: values.captcha?.trim() ? undefined : 'Masukkan kode keamanan yang ditampilkan.',
     persetujuan: values.persetujuan
       ? undefined

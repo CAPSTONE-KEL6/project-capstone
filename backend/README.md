@@ -115,7 +115,7 @@ Hanya untuk percobaan, pada basis data kosong: `npm run seed:demo` (akun dummy d
 ## 7. Keamanan yang sudah ada
 Password di-hash (bcrypt); sesi cookie `HttpOnly` dan `SameSite=Lax` dengan masa berlaku 8 jam; login dikunci setelah 5 kegagalan;
 pembatas laju pada inquiry dan cek status; header CSRF pada seluruh permintaan tulis; kueri berparameter; validasi sisi server;
-dokumen hanya PDF, DOC, DOCX, XLS, XLSX maksimal 5 MB dengan pemeriksaan isi berkas, disimpan dengan nama acak di luar folder publik;
+dokumen hanya PDF dan DOCX maksimal 4 MB dengan pemeriksaan isi berkas, disimpan di database;
 cek status memakai kode akses acak (disimpan sebagai hash); honeypot anti-bot; header keamanan dan CSP; log audit.
 
 ## 8. Batasan yang perlu diketahui

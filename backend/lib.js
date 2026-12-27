@@ -4,10 +4,13 @@
 const nodemailer = require('nodemailer');
 const crypto = require('crypto');
 const db = require('./database');
+const { lampiranLogo } = require('./email');
 const { all, one, query, tx } = db;
 
 const ST = ['Baru', 'Dikualifikasi', 'Konsultasi', 'Penawaran', 'Selesai'];
 const HASIL = ['menang', 'kalah'];
+// Nilai di database tetap menang/kalah; yang dilihat pengguna selalu diterima/ditolak.
+const HASIL_LABEL = { menang: 'diterima', kalah: 'ditolak' };
 const LEGAL_COMPONENTS = ['akta', 'NIB', 'NPWP', 'identitas_pengurus', 'perizinan_khusus', 'pks_po'];
 const STATUS_ACCESS_TTL_DAYS = Math.min(Math.max(Number(process.env.STATUS_ACCESS_TTL_DAYS) || 90, 1), 3650);
 const RETENTION_DAYS = Math.min(Math.max(Number(process.env.RETENTION_DAYS) || 365, 30), 36500);
@@ -15,10 +18,9 @@ const CAPTCHA_TTL_MS = 5 * 60e3;
 const CAPTCHA_SECRET = process.env.CAPTCHA_SECRET || crypto.randomBytes(24).toString('hex');
 const CAPTCHA_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LISTS = {
-  jenis: ['BUMN', 'Swasta', 'BUMD'],
+  jenis: ['BUMN', 'Swasta', 'BUMD', 'Pemda', 'Kementerian'],
   tgt: ['Dalam 1 bulan', '1 sampai 3 bulan', 'Lebih dari 3 bulan'],
   ang: ['', 'Di bawah Rp100 juta', 'Rp100 juta sampai Rp500 juta', 'Di atas Rp500 juta'],
-  jadwal: ['', 'Kamis, 10.00 WIB', 'Kamis, 14.00 WIB', 'Jumat, 09.30 WIB'],
   sumber: ['Formulir web', 'Email', 'WhatsApp', 'Telepon', 'Referral', 'Lainnya'],
   jenisAktivitas: ['Email', 'Telepon / WhatsApp', 'Rapat', 'Catatan'],
   hasil: HASIL,
@@ -167,6 +169,14 @@ function cleanPhone(v) {
   const n = s.replace(/[\s().-]/g, '');
   return /^\+?\d{8,15}$/.test(n) ? n : null;
 }
+/* Tanggal konsultasi dd/mm/yy: opsional, harus tanggal yang ada, dan belum lewat menurut WIB. */
+function jadwalError(v) {
+  if (!v) return '';
+  const m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(v);
+  const iso = m && `20${m[3]}-${m[2]}-${m[1]}`, t = iso && new Date(iso + 'T00:00:00Z');
+  if (!m || Number.isNaN(+t) || t.toISOString().slice(0, 10) !== iso) return 'Tanggal konsultasi harus berformat dd/mm/yy, contoh: 05/01/27.';
+  return iso < new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10) ? 'Tanggal konsultasi sudah lewat.' : '';
+}
 async function createInquiry(d, file, actor, opt = {}) {
   const at = opt.at || Date.now();
   return tx(async (c) => {
@@ -233,12 +243,12 @@ async function enrich(rows, c) {
   const acts = await all(`select lead_id, id, epoch_ms(dibuat_pada) t, jenis, catatan cat, oleh "by", coalesce(epoch_ms(pengingat),0) rem, selesai done
     from activities where lead_id = any($1) order by id`, [lids], c);
   const hist = await all('select lead_id, epoch_ms(waktu) t, dari, ke, oleh "by" from stage_history where lead_id = any($1) order by id', [lids], c);
-  const files = await all('select distinct on (inquiry_id) inquiry_id, nama_berkas from attachments where inquiry_id = any($1) order by inquiry_id, id', [iids], c);
+  const files = await all('select inquiry_id, id, nama_berkas nama, tipe, ukuran_kb kb, internal, oleh "by", epoch_ms(dibuat_pada) t from attachments where inquiry_id = any($1) order by id', [iids], c);
   const legal = await all('select inquiry_id, komponen, status, catatan, epoch_ms(diperbarui_pada) "diperbaruiPada" from legal_checklist where inquiry_id = any($1) order by id', [iids], c);
   const group = (arr, key) => arr.reduce((m, x) => { const k = x[key]; delete x[key]; (m[k] ||= []).push(x); return m; }, {});
   const A = group(acts, 'lead_id'), Hh = group(hist, 'lead_id'), Lg = group(legal, 'inquiry_id');
-  const F = Object.fromEntries(files.map((f) => [f.inquiry_id, f.nama_berkas]));
-  return rows.map(({ lid, iid, kelompok, ...r }) => ({ ...r, acts: A[lid] || [], hist: Hh[lid] || [], file: F[iid] || '', legal: Lg[iid] || [] }));
+  const F = group(files, 'inquiry_id');
+  return rows.map(({ lid, iid, kelompok, ...r }) => ({ ...r, acts: A[lid] || [], hist: Hh[lid] || [], file: F[iid]?.[0].nama || '', files: F[iid] || [], legal: Lg[iid] || [] }));
 }
 
 async function listLeads(user, f = {}, c) {
@@ -251,10 +261,13 @@ async function listLeads(user, f = {}, c) {
 }
 
 /* PIC melihat semua prospek agar dashboard dan pipeline sama untuk semua akun. Pada prospek yang bukan
-   miliknya, data pribadi klien dikosongkan di server (termasuk catatan aktivitas dan legal, yang bisa memuatnya). */
+   miliknya, data pribadi klien dikosongkan di server. Aktivitas dan tugas tetap dikirim (baca saja) agar
+   progres antar-PIC terlihat; email dan telepon klien di dalam catatannya disamarkan. */
 function redactFor(user, l) {
   if (user.peran !== 'pic' || l.picId === user.id) return l;
-  return { ...l, nama: '', email: '', telepon: '', file: '', acts: [], legal: l.legal.map((x) => ({ ...x, catatan: '' })), terbatas: true };
+  const rahasia = [l.email, l.telepon].filter(Boolean);
+  const samarkan = (t) => rahasia.reduce((a, x) => a.replaceAll(x, '[disembunyikan]'), String(t || ''));
+  return { ...l, nama: '', email: '', telepon: '', file: '', files: [], acts: l.acts.map((a) => ({ ...a, cat: samarkan(a.cat) })), legal: l.legal.map((x) => ({ ...x, catatan: '' })), terbatas: true };
 }
 async function leadsFor(user, c) {
   const rows = await all(LEAD_SQL + ' order by dibuat_pada desc', [], c);
@@ -550,12 +563,15 @@ async function throttleReset(key) { await query('delete from auth_throttle where
 // ---------- email (SMTP bila diatur; selain itu dicatat di outbox) ----------
 const transporter = process.env.SMTP_HOST ? nodemailer.createTransport({
   host: process.env.SMTP_HOST, port: +process.env.SMTP_PORT || 587, secure: process.env.SMTP_SECURE === 'true',
+  connectionTimeout: 10e3, greetingTimeout: 10e3, socketTimeout: 15e3,
   auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
 }) : null;
 async function sendMail(to, subject, text, tiket = '', opt = {}) {
   let status = 'tersimpan (SMTP belum diatur)';
-  if (transporter) {
-    try { await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, replyTo: process.env.MAIL_REPLY_TO || undefined, subject, text }); status = 'terkirim'; }
+  // Alamat contoh (RFC 2606) dari data demo tidak pernah dikirimi email sungguhan.
+  if (/\.(test|example|invalid|local|localhost)$/i.test(to)) status = 'dilewati (alamat contoh)';
+  else if (transporter) {
+    try { await transporter.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to, replyTo: process.env.MAIL_REPLY_TO || undefined, subject, text, ...(opt.html ? { html: opt.html, attachments: lampiranLogo() } : {}) }); status = 'terkirim'; }
     catch (e) { status = 'gagal: ' + String(e.message).slice(0, 120); }
   }
   const stored = opt.sensitive ? '[isi disembunyikan karena mengandung informasi sensitif]' : String(text).slice(0, 5000);
@@ -564,8 +580,8 @@ async function sendMail(to, subject, text, tiket = '', opt = {}) {
 }
 
 module.exports = {
-  db, tx, ST, HASIL, LEGAL_COMPONENTS, STATUS_ACCESS_TTL_DAYS, RETENTION_DAYS, LISTS, KET_KEYS, KAT_KEYS, VOL_KEYS,
-  categories, categoryByName, getCfg, setCfg, addWH, scoreOf, cleanPhone, dataVersion, sha, ts, safeText, newCaptcha, verifyCaptcha,
+  db, tx, ST, HASIL, HASIL_LABEL, LEGAL_COMPONENTS, STATUS_ACCESS_TTL_DAYS, RETENTION_DAYS, LISTS, KET_KEYS, KAT_KEYS, VOL_KEYS,
+  categories, categoryByName, getCfg, setCfg, addWH, scoreOf, cleanPhone, jadwalError, dataVersion, sha, ts, safeText, newCaptcha, verifyCaptcha,
   audit, createInquiry, listLeads, leadsFor, redactFor, leadByNo, rawLead, dashboard, remindersFor, notify, notifyRole, listNotifications, markNotificationsRead,
   throttleHit, throttleReset, sweepDueReminders, sendMail, transporter, ticketMessages, addTicketMessage,
   legalFor, setLegal, contactsFor, addContact, removeContact, updateClient, mergeClients, anonymizeInquiry, sweepRetention,

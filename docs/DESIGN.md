@@ -89,7 +89,7 @@ Gradasi: `--gradient-hero` (navy, biru, hijau, lime; contoh gradasi di gambar pa
 | Panel CTA | `CallToActionBand` (navy dengan cahaya lime, rata kiri, satu tombol, tiga langkah singkat) | Semua halaman kecuali beranda (formulir sudah jadi ajakan terakhir) |
 | Footer korporat | `SiteFooter` (terang, ditutup tulisan "IBB": identitas, Perusahaan, Produk, Layanan, Kontak, Cek Status Tiket, Login Staf) | Semua halaman |
 
-Komponen dasar: `Button` (primary, secondary, accent, secondary-inverse; ukuran md/lg; memuat, nonaktif), `TextLink`, `TextField`, `PasswordField` (tombol mata; CRM punya padanannya di `crm.js`), `Select`, `Textarea`, `Checkbox`, `FileField`, `Tag`, `Card`, `Alert`, `Dialog`, `Breadcrumb`, `Spinner`, `StageProgress`, `ContactItem`.
+Komponen dasar: `Button` (primary, secondary, accent, secondary-inverse; ukuran md/lg; memuat, nonaktif), `TextLink`, `TextField`, `PasswordField` (tombol mata; CRM punya padanannya di `crm.js`), `DateField` (kalender, tampil dd/mm/yy), `Select`, `Textarea`, `Checkbox`, `FileField`, `Tag`, `Card`, `Alert`, `Dialog`, `Breadcrumb`, `Spinner`, `StageProgress`, `ContactItem`.
 
 ## 7. Ikon
 

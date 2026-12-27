@@ -1,0 +1,40 @@
+.wrapper {
+  position: relative;
+}
+
+.input {
+  composes: control from '../FormField/FormField.module.css';
+  position: relative;
+  padding-right: calc(var(--tap-target-min) + var(--space-1));
+  cursor: pointer;
+}
+
+/* Hanya sebagai jangkar kalender bawaan; harus tetap dirender agar kalendernya muncul di bawah kolom. */
+.picker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: var(--tap-target-min);
+  height: 100%;
+  place-items: center;
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--color-brand-navy);
+}
