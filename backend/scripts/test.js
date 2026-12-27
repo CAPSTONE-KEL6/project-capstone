@@ -89,13 +89,16 @@ async function postInquiry(overrides = {}, file) {
     assert.equal(await count('select count(*) c from inquiries'), 0); ok('captcha gagal tidak membuat data');
     assert.equal((await postInquiry({ persetujuan: 'false' })).s, 400); ok('tanpa persetujuan ditolak');
     assert.equal((await postInquiry({ email: 'salah' })).s, 400); ok('email tidak valid ditolak');
-    assert.equal((await postInquiry({ jenis: 'Kementerian' })).s, 400); ok('nilai di luar daftar ditolak');
+    assert.equal((await postInquiry({ jenis: 'Yayasan' })).s, 400); ok('nilai di luar daftar ditolak');
     assert.equal((await postInquiry({}, { name: 'x.exe', data: 'MZ' })).s, 400); ok('dokumen .exe ditolak');
     assert.equal((await postInquiry({}, { name: 'lampiran.doc', data: Buffer.from('d0cf11e0', 'hex') })).s, 400); ok('dokumen .doc ditolak (hanya PDF/DOCX)');
     assert.equal((await postInquiry({}, { name: 'palsu.pdf', data: 'bukan pdf' })).s, 400); ok('PDF palsu (isi tidak cocok) ditolak');
     assert.equal((await postInquiry({}, { name: 'palsu.docx', data: Buffer.from('PK\x03\x04 isi tanpa word/document.xml') })).s, 400); ok('DOCX palsu (tanpa word/document.xml) ditolak');
-    const big = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(5.5 * 1024 * 1024)]);
-    assert.equal((await postInquiry({}, { name: 'besar.pdf', data: big })).s, 400); ok('dokumen > 5 MB ditolak');
+    const big = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(4.2 * 1024 * 1024)]);
+    assert.equal((await postInquiry({}, { name: 'besar.pdf', data: big })).s, 400); ok('dokumen > 4 MB ditolak');
+    for (const jadwal of ['31/02/27', '5/1/27', '01/01/20', 'Kamis, 10.00 WIB']) assert.equal((await postInquiry({ jadwal })).s, 400, jadwal);
+    { const L = require('../lib'); assert.equal(L.jadwalError(''), ''); assert.equal(L.jadwalError('05/01/99'), ''); const h = new Date(Date.now() + 7 * 36e5).toISOString(); assert.equal(L.jadwalError(`${h.slice(8, 10)}/${h.slice(5, 7)}/${h.slice(2, 4)}`), ''); }
+    ok('jadwal konsultasi: hanya dd/mm/yy yang ada dan belum lewat');
     const hp = await postInquiry({ website: 'bot' }); assert.equal(hp.s, 200);
     assert.equal(await count('select count(*) c from inquiries'), 0); ok('honeypot tidak membuat data');
     const r1 = await postInquiry({}, { name: 'KAK proyek.pdf', data: '%PDF-1.4 uji' }); assert.equal(r1.s, 200);
@@ -152,8 +155,29 @@ async function postInquiry(overrides = {}, file) {
     const R = (await call('POST', '/api/login', { email: 'rina@uji.local', password: 'password-rina-uji' })).c;
     const D = (await call('POST', '/api/login', { email: 'dimas@uji.local', password: 'password-dimas-uji' })).c;
     const O = (await call('POST', '/api/login', { email: 'owner@uji.local', password: 'password-owner-uji!' })).c;
-    assert.equal((await call('GET', '/api/state', null, R)).j.leads.length, 1); assert.equal((await call('GET', '/api/state', null, D)).j.leads.length, 0); ok('PIC hanya melihat prospek miliknya');
-    assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 2 }, D)).s, 404); ok('PIC lain tidak dapat membuka prospek orang lain');
+    const lihat = async (c) => (await call('GET', '/api/state', null, c)).j.leads;
+    const lA = await lihat(A), lR = await lihat(R), lD = await lihat(D), nomor = (x) => x.map((l) => `${l.no}|${l.stage}|${l.skor}|${l.due}`);
+    assert.ok(lA.length >= 2); assert.deepEqual(nomor(lR), nomor(lA)); assert.deepEqual(nomor(lD), nomor(lA)); ok('PIC baru melihat dashboard dan pipeline yang sama dengan Manajer');
+    const punyaR = lR.find((x) => x.no === lead.no), dariD = lD.find((x) => x.no === lead.no);
+    assert.equal(punyaR.email, 'budi@bumn.co.id'); assert.ok(punyaR.acts.length && punyaR.file && !punyaR.terbatas); ok('PIC pemilik melihat kontak, aktivitas, dan dokumen prospeknya');
+    const detailD = (await call('GET', `/api/leads/${lead.no}`, null, D)).j;
+    for (const x of [dariD, detailD]) { assert.deepEqual([x.nama, x.email, x.telepon, x.file, x.terbatas], ['', '', '', '', true]); assert.ok(x.legal.every((i) => i.catatan === '')); }
+    assert.ok(!JSON.stringify([dariD, detailD]).includes('budi@bumn.co.id')); ok('data pribadi prospek PIC lain dikosongkan oleh server');
+    const ringkas = (x) => x.acts.map((a) => [a.id, a.jenis, a.rem, a.done, a.by]);
+    assert.deepEqual(ringkas(dariD), ringkas(punyaR)); assert.deepEqual(dariD.hist, punyaR.hist);
+    assert.equal((await call('POST', `/api/leads/${lead.no}/activities/${punyaR.acts[0].id}/done`, {}, D)).s, 403);
+    const samar = require('../lib').redactFor({ peran: 'pic', id: 0 }, { ...punyaR, telepon: '081234567890', acts: [{ cat: 'Hubungi budi@bumn.co.id atau 081234567890' }] });
+    assert.equal(samar.acts[0].cat, 'Hubungi [disembunyikan] atau [disembunyikan]'); ok('tugas dan progres PIC lain terlihat, tetapi tidak dapat diubah');
+    for (const [m, p, b] of [['POST', 'stage', { to: 2 }], ['POST', 'activities', { jenis: 'Catatan', catatan: 'x' }], ['POST', 'email', { subjek: 'x', isi: 'x' }], ['POST', 'messages', { isi: 'x' }], ['GET', 'messages'], ['GET', 'file'], ['GET', 'legal'], ['PUT', 'legal', { items: [{ komponen: 'NIB', status: 'lengkap' }] }]]) {
+      assert.equal((await call(m, `/api/leads/${lead.no}/${p}`, b, D)).s, 403, `${m} ${p}`);
+    }
+    assert.equal((await call('PUT', `/api/leads/${lead.no}`, { nilai_estimasi: 1 }, D)).s, 403); assert.equal((await lihat(A)).find((x) => x.no === lead.no).stage, 1); ok('PIC lain tidak dapat mengubah prospek atau membuka dokumen dan pesannya');
+    const klien = (await call('GET', '/api/clients', null, D)).j.items; assert.ok(klien.length >= 1);
+    const kD = (await call('GET', `/api/clients/${lead.clientId}`, null, D)).j, kR = (await call('GET', `/api/clients/${lead.clientId}`, null, R)).j;
+    assert.equal(kD.contacts.length, 0); assert.equal(kD.kontakTerbatas, true); assert.ok(kR.contacts.length >= 1); assert.equal(kR.kontakTerbatas, false);
+    assert.equal((await call('GET', `/api/clients/${lead.clientId}/contacts`, null, D)).s, 404); ok('klien terlihat semua PIC, kontaknya hanya untuk yang menangani');
+    const csvD = await (await fetch(base + '/api/export.csv', { headers: { Cookie: D } })).text(); assert.ok(!/IBB-/.test(csvD));
+    assert.match(await (await fetch(base + '/api/export.csv', { headers: { Cookie: R } })).text(), /IBB-/); ok('ekspor CSV PIC hanya berisi prospeknya sendiri');
     assert.equal((await call('POST', `/api/leads/${lead.no}/pic`, { pic_id: dimas.id }, R)).s, 403); ok('PIC tidak dapat menugaskan PIC');
     assert.equal((await call('POST', `/api/leads/${lead.no}/stage`, { to: 2 }, O)).s, 403); assert.equal((await call('PUT', '/api/config', { cfg }, O)).s, 403); ok('Owner (admin) tidak dapat mengubah prospek atau pengaturan (hanya pantau)');
     assert.equal((await call('PUT', '/api/config', { cfg }, R)).s, 403); ok('PIC tidak dapat mengubah pengaturan');
@@ -234,7 +258,10 @@ async function postInquiry(overrides = {}, file) {
     assert.ok(Array.isArray(dash2.j.conversionByCat) && dash2.j.conversionByCat.length >= 1);
     assert.ok(dash2.j.topLoseReasons.some((x) => x.alasan === 'Harga belum sesuai' && x.c >= 1));
     assert.ok(dash2.j.byPic.some((x) => x.total >= 1));
-    assert.ok(dash2.j.bySource.some((x) => x.src === 'Formulir web' && x.total >= 1)); ok('laporan manajer: win rate, konversi kategori, alasan kalah, kinerja PIC/sumber');
+    assert.ok(dash2.j.bySource.some((x) => x.src === 'Formulir web' && x.total >= 1)); ok('laporan manajer: tingkat diterima, konversi kategori, alasan ditolak, kinerja PIC/sumber');
+    const csvHasil = await (await fetch(base + '/api/export.csv', { headers: { Cookie: A } })).text();
+    assert.match(csvHasil, /"diterima"/); assert.match(csvHasil, /"ditolak"/); assert.ok(!/"(menang|kalah)"/.test(csvHasil));
+    assert.ok(await db.one("select 1 from audit_log where rincian like '%-> Selesai (ditolak)'")); ok('hasil akhir tampil sebagai diterima/ditolak di ekspor CSV dan log audit');
     const cA = await postInquiry({ nama: 'A', instansi: 'PT Telkom', email: 'a@telkom.co.id' });
     const cB = await postInquiry({ nama: 'B', instansi: 'Telkom Indonesia', email: 'b@telkom.co.id' });
     const idA = (await db.one('select client_id id from inquiries where nomor_tiket=$1', [cA.j.no])).id;
@@ -347,7 +374,53 @@ async function postInquiry(overrides = {}, file) {
     assert.equal((await call('PUT', `/api/leads/${v1no}`, { nilai_estimasi: null, perkiraan_closing: '' }, A)).s, 200); assert.equal((await leadOf(v1no)).nilaiEstimasi, null); ok('nilai dan target closing dapat dikosongkan');
     await call('POST', `/api/leads/${v1no}/messages`, { isi: 'Halo klien' }, A);
     assert.equal((await call('GET', `/api/leads/${v1no}/messages`, null, A)).j.items[0].isi, 'Halo klien'); assert.equal((await leadOf(v1no)).first, null);
-    assert.equal((await call('GET', `/api/leads/${v1no}/messages`, null, Dm)).s, 404); ok('pesan: terbaca staf berwenang, tidak dihitung sebagai respons SLA');
+    assert.equal((await call('GET', `/api/leads/${v1no}/messages`, null, Dm)).s, 403); ok('pesan: terbaca staf berwenang, tidak dihitung sebagai respons SLA');
+
+    console.log('Pemda, tugas, dokumen, dan email tiket');
+    {
+    const pm = await postInquiry({ jenis: 'Pemda', instansi: 'Dinas Uji', email: 'dinas@uji.go.id', jadwal: '05/01/99' }, { name: 'KAK dinas.pdf', data: '%PDF-1.4 klien' }); assert.equal(pm.s, 200, JSON.stringify(pm.j));
+    const pmLead = async (c) => (await call('GET', '/api/state', null, c)).j.leads.find((x) => x.no === pm.j.no), P = `/api/leads/${pm.j.no}`;
+    const pm0 = await pmLead(A); assert.equal(pm0.jenis, 'Pemda'); assert.equal(pm0.jadwal, '05/01/99'); assert.equal(pm0.parts['Jenis instansi'], 20); ok('Pemda diterima dengan skor awal 20 dan jadwal dd/mm/yy tersimpan');
+    const km = await postInquiry({ jenis: 'Kementerian', instansi: 'Kementerian Uji', email: 'kementerian@uji.go.id' }); assert.equal(km.s, 200, JSON.stringify(km.j));
+    const kmL = (await call('GET', '/api/state', null, A)).j.leads.find((x) => x.no === km.j.no); assert.equal(kmL.jenis, 'Kementerian'); assert.equal(kmL.parts['Jenis instansi'], 20); ok('Kementerian diterima dengan skor awal 20');
+    assert.equal((await call('POST', `${P}/pic`, { pic_id: rina.id }, A)).s, 200);
+    const tugas = async () => (await pmLead(R)).acts.filter((a) => a.rem), besok = Date.now() + 864e5;
+    assert.equal((await call('POST', `${P}/activities`, { jenis: 'Catatan', catatan: 'Kirim draf', pengingat: besok }, R)).s, 200);
+    assert.equal((await call('POST', `${P}/activities`, { jenis: 'Rapat', catatan: 'Rapat awal', pengingat: besok }, R)).s, 200);
+    const [t1, t2] = await tugas(), U1 = `${P}/activities/${t1.id}`;
+    assert.equal((await call('PUT', U1, { catatan: 'Kirim draf final', pengingat: besok + 36e5 }, R)).s, 200); assert.deepEqual((await tugas()).map((a) => [a.cat, a.done])[0], ['Kirim draf final', false]); assert.equal((await tugas())[0].rem, besok + 36e5);
+    assert.equal((await call('PUT', U1, { catatan: ' ' }, R)).s, 400); assert.equal((await call('PUT', U1, { pengingat: 'x' }, R)).s, 400);
+    assert.equal((await call('POST', `${U1}/done`, {}, R)).s, 200); assert.equal((await tugas())[0].done, true);
+    assert.equal((await call('PUT', U1, { selesai: false }, R)).s, 200); assert.equal((await tugas())[0].done, false); assert.equal((await tugas())[0].cat, 'Kirim draf final'); ok('tugas: ubah, selesaikan, dan buka lagi');
+    for (const c of [D, O]) { assert.equal((await call('PUT', U1, { catatan: 'x' }, c)).s, 403); assert.equal((await call('DELETE', U1, null, c)).s, 403); }
+    const biasa = (await pmLead(R)).acts.find((a) => !a.rem); assert.equal((await call('DELETE', `${P}/activities/${biasa.id}`, null, R)).s, 404); assert.equal((await call('PUT', `/api/leads/${lead.no}/activities/${t1.id}`, { catatan: 'x' }, A)).s, 404); ok('tugas: PIC lain dan Owner ditolak, riwayat bukan tugas tidak bisa diubah');
+    assert.equal((await call('DELETE', U1, null, R)).s, 200); assert.equal((await call('DELETE', `${P}/activities/${t2.id}`, null, A)).s, 200);
+    const sisa = await pmLead(R); assert.equal(sisa.acts.filter((a) => a.rem).length, 0); assert.ok(!sisa.acts.some((a) => a.id === t1.id)); assert.ok(sisa.acts.some((a) => a.id === t2.id && a.cat === 'Rapat awal')); ok('tugas: hapus, riwayat rapat dengan klien tetap tersimpan');
+    const kirim = async (m, p, c, file, o = {}) => { const f = new FormData(); Object.entries(o).forEach(([k, v]) => f.append(k, v)); if (file) f.append('dokumen', new Blob([file.data]), file.name); const r = await fetch(base + p, { method: m, headers: { 'X-Requested-With': 'fetch', Cookie: c }, body: f }); return { s: r.status, j: await r.json() }; };
+    const unduh = async (p, c) => { const r = await fetch(base + p, { headers: { Cookie: c } }); return { s: r.status, t: await r.text(), h: r.headers.get('content-disposition') }; };
+    const up = await kirim('POST', `${P}/files`, R, { name: 'Kontrak internal.pdf', data: '%PDF-1.4 satu' }); assert.equal(up.s, 201, JSON.stringify(up.j));
+    const F1 = `${P}/files/${up.j.id}`; assert.equal((await unduh(F1, R)).t, '%PDF-1.4 satu'); assert.equal((await unduh(F1, O)).s, 200);
+    assert.deepEqual((await pmLead(R)).files.map((f) => [f.nama, f.internal]), [['KAK dinas.pdf', false], ['Kontrak internal.pdf', true]]); assert.deepEqual((await pmLead(D)).files, []); ok('dokumen: PIC mengunggah dan mengunduh, PIC lain tidak melihatnya');
+    assert.deepEqual((await call('GET', `/api/status?no=${pm.j.no}&kode=${pm.j.kode}`)).j.lampiran.map((x) => x.nama), ['KAK dinas.pdf']); ok('dokumen internal tidak tampil di halaman status klien');
+    for (const f of [{ name: 'x.exe', data: 'MZ' }, { name: 'palsu.pdf', data: 'bukan' }, { name: 'besar.pdf', data: big }, null]) assert.equal((await kirim('POST', `${P}/files`, R, f)).s, 400); ok('dokumen: tipe, isi, dan ukuran diperiksa');
+    assert.equal((await kirim('PUT', F1, R, null, { nama: 'Kontrak final.exe' })).s, 200); assert.equal((await pmLead(R)).files[1].nama, 'Kontrak final.exe.pdf');
+    assert.equal((await kirim('PUT', F1, R, { name: 'baru.pdf', data: '%PDF-1.4 dua' }, { nama: 'Kontrak final' })).s, 200); const baru = await unduh(F1, A); assert.equal(baru.t, '%PDF-1.4 dua'); assert.match(baru.h, /Kontrak final\.pdf/); assert.equal((await kirim('PUT', F1, R)).s, 400); ok('dokumen: ganti nama dan ganti berkas');
+    for (const c of [D, O]) { assert.equal((await kirim('POST', `${P}/files`, c, { name: 'a.pdf', data: '%PDF-1.4' })).s, 403); assert.equal((await kirim('PUT', F1, c, null, { nama: 'x' })).s, 403); assert.equal((await call('DELETE', F1, null, c)).s, 403); }
+    assert.equal((await unduh(F1, D)).s, 403); assert.equal((await unduh(`/api/leads/${lead.no}/files/${up.j.id}`, A)).s, 404); assert.equal((await fetch(base + F1)).status, 401); ok('dokumen: PIC lain, Owner, dan tiket yang salah ditolak');
+    assert.equal((await call('DELETE', F1, null, R)).s, 200); assert.equal((await unduh(F1, R)).s, 404); assert.equal((await pmLead(R)).files.length, 1); ok('dokumen: hapus');
+    const surat = (no) => db.all('select kepada, subjek, isi from outbox where tiket=$1 order by id', [no]);
+    assert.equal((await call('POST', `${P}/stage`, { to: 2 }, R)).s, 200); assert.equal((await call('POST', `${P}/stage`, { to: 1 }, R)).s, 200); assert.equal((await call('POST', `${P}/messages`, { isi: 'Mohon cek jadwal' }, R)).s, 200);
+    const sr = await surat(pm.j.no); assert.deepEqual(sr.map((x) => x.subjek), [`Permintaan Anda diterima (${pm.j.no})`, `Tiket ${pm.j.no}: tahap Konsultasi`, `Pesan baru untuk tiket ${pm.j.no}`]);
+    assert.ok(sr.every((x) => x.kepada === 'dinas@uji.go.id' && !x.isi.includes(pm.j.kode))); assert.match(sr[2].isi, /Mohon cek jadwal/); ok('email klien: tiket diterima, tahapan maju, dan pesan baru (mundur tidak dikirim)');
+    const man = await call('POST', '/api/leads', { ...good, email: 'staf@uji.co.id', instansi: 'PT Input Staf', sumber: 'Email' }, A); assert.equal(man.s, 200); assert.equal((await call('POST', `/api/leads/${man.j.no}/stage`, { to: 1 }, A)).s, 200); assert.equal((await surat(man.j.no)).length, 0); ok('prospek yang dimasukkan staf tidak dikirimi email otomatis');
+    }
+
+    {
+      const { kartuEmail, lampiranLogo } = require('../email');
+      const h = kartuEmail({ judul: 'A & B', paragraf: ['<script>x</script>\nbaris dua'], kutipan: '"><img src=x>', kotak: [{ label: 'Kode', nilai: '<b>' }], tombol: { teks: 'Cek', url: 'https://x.id/?a=1&b="2"' } });
+      assert.ok(!/<script>|<img src=x>|"2"/.test(h)); assert.match(h, /A &amp; B/); assert.match(h, /&lt;\/script&gt;<br>baris dua/); assert.match(h, /cid:logo-ibb/);
+      assert.equal(lampiranLogo()[0].cid, 'logo-ibb'); assert.ok(lampiranLogo()[0].content.length > 1000); ok('email klien: desain kartu, logo ikut dikirim, isian klien di-escape');
+    }
 
     console.log('Ketahanan');
     assert.equal((await call('POST', `/api/users/${rina.id}/toggle`, {}, A)).s, 200);

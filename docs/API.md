@@ -28,15 +28,15 @@ Format waktu: **epoch milidetik** (number).
 
 | Nama | Nilai |
 |---|---|
-| Jenis instansi | `BUMN`, `Swasta`, `BUMD` |
+| Jenis instansi | `BUMN`, `Swasta`, `BUMD`, `Pemda`, `Kementerian` |
 | Kategori (tabel `service_categories`) | `Pengembangan Perangkat Lunak`, `Pengadaan Hardware & Software`, `IT Infrastructure`, `Solusi IoT`, `IT Professional Staffing`, `Networking & Security`, `Kartu dan Chip Uang Elektronik`, `Produk Prabayar`, `Lainnya` |
 | Target mulai | `Dalam 1 bulan`, `1 sampai 3 bulan`, `Lebih dari 3 bulan` |
 | Anggaran | `""` (belum ditentukan), `Di bawah Rp100 juta`, `Rp100 juta sampai Rp500 juta`, `Di atas Rp500 juta` |
-| Jadwal | `""`, `Kamis, 10.00 WIB`, `Kamis, 14.00 WIB`, `Jumat, 09.30 WIB` |
+| Jadwal | `""` atau tanggal `dd/mm/yy` yang belum lewat, mis. `05/01/27` (data lama bisa berisi teks seperti `Kamis, 10.00 WIB`) |
 | Sumber | `Formulir web`, `Email`, `WhatsApp`, `Telepon`, `Referral`, `Lainnya` |
 | Jenis aktivitas | `Email`, `Telepon / WhatsApp`, `Rapat`, `Catatan` |
 | Peran | `admin` (Owner, hanya baca), `manajer` (mengelola semua), `pic` (hanya prospek miliknya) |
-| Tahapan (indeks) | `0` Baru, `1` Dikualifikasi, `2` Konsultasi, `3` Penawaran, `4` Selesai (proposal: Won/Lost, lihat PRD §11) |
+| Tahapan (indeks) | `0` Baru, `1` Dikualifikasi, `2` Konsultasi, `3` Penawaran, `4` Selesai (proposal: Won/Lost, lihat PRD §11). Nilai `hasil` tetap `menang`/`kalah`; tampilan, ekspor CSV, dan log audit memakai diterima/ditolak |
 | Prioritas | `Tinggi`, `Sedang`, `Rendah` |
 
 ---
@@ -57,7 +57,7 @@ Field `jawabanUji` hanya ada di non-production (untuk test otomatis).
 Mengembalikan daftar pilihan untuk formulir inquiry (agar form tidak hardcode).
 
 ```json
-{ "jenis": ["BUMN","BUMD","Swasta"], "kategori": ["...kategori aktif..."], "target": ["..."], "anggaran": ["","Di bawah Rp100 juta","Rp100 juta sampai Rp500 juta","Di atas Rp500 juta"] }
+{ "jenis": ["BUMN","Swasta","BUMD","Pemda","Kementerian"], "kategori": ["...kategori aktif..."], "target": ["..."], "anggaran": ["","Di bawah Rp100 juta","Rp100 juta sampai Rp500 juta","Di atas Rp500 juta"] }
 ```
 
 #### `POST /api/inquiries`
@@ -75,11 +75,11 @@ Kirim inquiry. **Content-Type:** `multipart/form-data`.
 | `anggaran` | tidak | salah satu dari `anggaran` |
 | `keterangan` | ya | 20-2000 |
 | `volume` | tidak | bilangan bulat 0-1.000.000.000 (jumlah unit/kebutuhan) |
-| `jadwal` | tidak | maks 500 |
+| `jadwal` | tidak | `dd/mm/yy`, tanggal nyata dan belum lewat (WIB) |
 | `persetujuan` | ya | `"true"` (persetujuan penggunaan data, UU PDP) |
 | `captcha_id` | ya | id dari `GET /api/captcha` |
 | `captcha_jawaban` | ya | jawaban captcha (sekali pakai) |
-| `lampiran` | tidak | **PDF/DOCX** saja, maks 5 MB, isi file divalidasi (magic bytes) |
+| `lampiran` | tidak | **PDF/DOCX** saja, maks 4 MB (Vercel menolak kiriman di atas 4,5 MB), isi file divalidasi (magic bytes) |
 | `website` | - | honeypot, harus kosong (bot akan ditolak diam-diam) |
 
 **Response 200**
@@ -120,7 +120,7 @@ Semua data awal CRM sekaligus.
 ```
 `versi` adalah penanda perubahan data, dipakai bersama `GET /api/changes`.
 
-PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hanya berisi daftar PIC aktif. Peran `admin` (Owner) hanya membaca: melihat semua prospek dan log audit tanpa bisa mengubah.
+Semua peran menerima semua lead, sehingga dashboard dan pipeline sama untuk setiap akun. Untuk PIC, `logs` kosong, dan lead yang bukan miliknya dikirim dengan `terbatas: true`: `nama`, `email`, `telepon`, `file`, dan `files` dikosongkan, begitu juga `catatan` pada checklist legal. `acts` (aktivitas dan tugas) dan `hist` tetap dikirim agar progres antar-PIC terlihat; email dan telepon klien di dalam `cat` diganti `[disembunyikan]`. Mengubah lead milik PIC lain, atau membuka pesan, berkas, dan checklist legalnya, dijawab 403. Selain manajer, `users` hanya berisi daftar PIC aktif. Peran `admin` (Owner) hanya membaca: melihat semua prospek dan log audit tanpa bisa mengubah.
 
 **Bentuk `Lead`:**
 ```json
@@ -135,7 +135,8 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hany
   "parts": { "Urgensi kebutuhan": 30, "Kejelasan anggaran": 25, "...": 0 },
   "acts": [{ "id": 1, "t": 0, "jenis": "Email", "cat": "...", "by": "Nama", "rem": 0, "done": false }],
   "hist": [{ "t": 0, "dari": "Baru", "ke": "Dikualifikasi", "by": "Nama" }],
-  "file": "nama-berkas.pdf"
+  "file": "nama-berkas.pdf",
+  "files": [{ "id": 1, "nama": "nama-berkas.pdf", "tipe": "pdf", "kb": 120, "internal": false, "by": "", "t": 0 }]
 }
 ```
 `due` = batas SLA; `first` = waktu respons pertama (null jika belum direspons), diisi sekali saat klien pertama kali dihubungi: aktivitas `Email`, `Telepon / WhatsApp`, atau `Rapat` dicatat, atau email dari CRM berstatus `terkirim`. Pindah tahap, aktivitas `Catatan`, dan email yang gagal atau hanya tersimpan tidak dihitung. `telepon` = string kosong bila tidak ada; `rem` = waktu pengingat (0 = tidak ada).
@@ -152,14 +153,22 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hany
 | POST | `/api/leads/:no/pic` | manajer | `{ pic_id }` (null = lepas) | `{ ok }` |
 | POST | `/api/leads/:no/activities` | manajer, pic pemilik | `{ jenis, catatan, pengingat? }` | `{ ok }` |
 | POST | `/api/leads/:no/activities/:aid/done` | manajer, pic pemilik | - | `{ ok }` |
+| PUT | `/api/leads/:no/activities/:aid` | manajer, pic pemilik | `{ catatan?, pengingat?, selesai? }`, hanya tugas (aktivitas berpengingat) | `{ ok }` (404 bila bukan tugas) |
+| DELETE | `/api/leads/:no/activities/:aid` | manajer, pic pemilik | - | `{ ok }`; untuk Email/Telepon/Rapat hanya pengingatnya yang dihapus, catatan kontaknya tetap |
 | POST | `/api/leads/:no/email` | manajer, pic pemilik | `{ subjek, isi }` | `{ status }` (terkirim / dicatat di outbox) |
 | GET | `/api/leads/:no/messages` | semua yang login (PIC: miliknya) | - | `{ items:[{pengirim,isi,waktu}] }` |
 | POST | `/api/leads/:no/messages` | manajer, pic pemilik, admin | `{ isi }` (1-2000 karakter) | `{ ok: true, pesan }` (tampil di portal status) |
-| GET | `/api/leads/:no/file` | semua yang login | - | unduhan berkas |
-| GET | `/api/leads/:no/legal` | semua yang login | - | `{ items }` checklist legal |
+| GET | `/api/leads/:no/file` | semua yang login (PIC: miliknya) | - | unduhan dokumen pertama |
+| GET | `/api/leads/:no/files/:fid` | semua yang login (PIC: miliknya) | - | unduhan dokumen |
+| POST | `/api/leads/:no/files` | manajer, pic pemilik | multipart `dokumen` (PDF/DOCX, maks 4 MB, 20 dokumen per tiket) | `{ id }` (201), tersimpan sebagai `internal` |
+| PUT | `/api/leads/:no/files/:fid` | manajer, pic pemilik | multipart `nama?`, `dokumen?` | `{ ok }` |
+| DELETE | `/api/leads/:no/files/:fid` | manajer, pic pemilik | - | `{ ok }` |
+| GET | `/api/leads/:no/legal` | semua yang login (PIC: miliknya) | - | `{ items }` checklist legal |
 | PUT | `/api/leads/:no/legal` | manajer, pic pemilik | `{ items:[{komponen,status,catatan?}] }` | `{ items }` |
 | DELETE | `/api/leads/:no` | manajer | `{ mode:"anonimkan"|"hapus", alasan? }` | `{ ok }` |
-| GET | `/api/export.csv` | semua yang login | - | unduhan CSV |
+| GET | `/api/export.csv` | semua yang login (PIC: prospek miliknya) | - | unduhan CSV |
+
+**Email otomatis ke klien** (hanya tiket dari formulir web yang kode aksesnya masih berlaku): tiket diterima, tahapan maju (sekali per tahapan), dan pesan baru dari tim. `POST .../stage` dan `POST .../messages` menyertakan `email` berisi status kirimnya. Kegagalan email tidak membatalkan aksi. Semua email ke klien memakai desain kartu dari `backend/email.js` (HTML dengan logo tertanam, plus versi teks biasa). Dokumen `internal` tidak muncul di `/api/status`.
 
 #### Pengaturan & pengguna (manajer)
 | Method | Path | Body | Response |
@@ -173,7 +182,7 @@ PIC hanya menerima lead miliknya dan `logs` kosong. Selain manajer, `users` hany
 {
   "tgt": { "Dalam 1 bulan": 25, "1 sampai 3 bulan": 15, "Lebih dari 3 bulan": 5 },
   "ang": { "Di atas Rp500 juta": 25, "Rp100 juta sampai Rp500 juta": 15, "Di bawah Rp100 juta": 8, "": 0 },
-  "jenis": { "BUMN": 40, "Swasta": 25, "BUMD": 20 },
+  "jenis": { "BUMN": 40, "Swasta": 25, "BUMD": 20, "Pemda": 20, "Kementerian": 20 },
   "volHighMin": 10000, "volHighPts": 10, "volMidMin": 1000, "volMidPts": 5, "volLowPts": 0,
   "ketStrongMin": 80, "ketMin": 80, "ketShortMin": 0,
   "ketPts": 10, "ketStrongPts": 10, "ketShortPts": 0,
@@ -190,7 +199,7 @@ SLA dalam **jam kerja** (Senin–Jumat 09.00–17.00). Skor total dihitung dari 
 | Method | Path | Peran | Body/Query | Response |
 |---|---|---|---|---|
 | GET | `/api/clients` | login | - | `{ items:[{id,nama,jenis,alamat,kota,bidangUsaha,situsWeb,jumlah_inquiry,inquiry_terakhir}] }` |
-| GET | `/api/clients/:id` | login (PIC dibatasi) | - | profil + `leads[]` + `contacts[]` |
+| GET | `/api/clients/:id` | login | - | profil + `leads[]` + `contacts[]` + `kontakTerbatas` (`true` dan `contacts` kosong bila PIC tidak menangani klien ini) |
 | PUT | `/api/clients/:id` | manajer | `{nama_instansi?,jenis_instansi?,alamat?,kota?,bidang_usaha?,situs_web?}` | profil klien |
 | GET | `/api/clients/:id/contacts` | login (PIC dibatasi) | - | `{ items }` |
 | POST | `/api/clients/:id/contacts` | manajer/pic akses | `{nama,jabatan?,email?,telepon?,utama?}` | kontak (201) |

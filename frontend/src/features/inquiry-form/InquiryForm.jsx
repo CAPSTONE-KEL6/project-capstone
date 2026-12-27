@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PaperPlaneTilt } from '@phosphor-icons/react';
 import { useLocation } from 'react-router';
-import { Alert, Button, Checkbox, FileField, Select, Textarea, TextField, TextLink } from '../../design-system/index.js';
+import { Alert, Button, Checkbox, DateField, FileField, Select, Textarea, TextField, TextLink } from '../../design-system/index.js';
 import {
   budgetOptions,
-  consultationScheduleOptions,
   institutionTypeOptions,
   startTargetOptions,
   toOptions,
@@ -12,7 +11,14 @@ import {
 import { pagePaths } from '../../content/siteNavigation.js';
 import { InquirySuccess } from './InquirySuccess.jsx';
 import { submitInquiry } from './submitInquiry.js';
-import { ATTACHMENT_ACCEPT, INQUIRY_LIMITS, validateAttachment, validateInquiryForm } from './validateInquiryForm.js';
+import {
+  ATTACHMENT_ACCEPT,
+  formatShortDate,
+  INQUIRY_LIMITS,
+  todayInJakarta,
+  validateAttachment,
+  validateInquiryForm,
+} from './validateInquiryForm.js';
 import styles from './InquiryForm.module.css';
 
 const EMPTY_VALUES = {
@@ -283,12 +289,14 @@ export function InquiryForm() {
           onFileChange={changeAttachment}
           error={errors.lampiran}
         />
-        <Select
+        <DateField
           label="Jadwal konsultasi"
           isOptional
-          placeholder="Tidak perlu jadwal"
-          options={consultationScheduleOptions}
-          {...bindField('jadwal')}
+          name="jadwal"
+          value={values.jadwal}
+          error={errors.jadwal}
+          min={todayInJakarta()}
+          onValueChange={(date) => updateValues({ ...values, jadwal: formatShortDate(date) })}
         />
       </fieldset>
 

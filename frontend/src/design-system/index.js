@@ -23,6 +23,7 @@ export { MediaSplit } from './components/MediaSplit/MediaSplit.jsx';
 export { MediaTile } from './components/MediaTile/MediaTile.jsx';
 export { NumberedList } from './components/NumberedList/NumberedList.jsx';
 export { PageHero } from './components/PageHero/PageHero.jsx';
+export { DateField } from './components/DateField/DateField.jsx';
 export { PasswordField } from './components/PasswordField/PasswordField.jsx';
 export { PageTransition } from './components/PageTransition/PageTransition.jsx';
 export { ParallaxImage } from './components/ParallaxImage/ParallaxImage.jsx';

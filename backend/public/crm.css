@@ -254,6 +254,37 @@ body.crm-open #crm {
   accent-color: var(--green);
 }
 
+.k-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.k-tl .k-acts {
+  margin-top: 0.4rem;
+}
+
+.k-doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--bd);
+}
+
+.k-doc > div:first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.k-doc small {
+  display: block;
+  color: var(--mu);
+}
+
 .k-hint {
   margin-top: 0.35rem;
   color: var(--mu);
@@ -872,6 +903,10 @@ body.crm-open #crm {
   color: #163a78;
 }
 
+.k-chip.own {
+  background: var(--lime);
+}
+
 .k-chip.ok {
   background: var(--mint);
   color: #00552f;
@@ -1053,6 +1088,24 @@ body.crm-open #crm {
 .k-lc2 small {
   color: var(--mu);
   font-size: 0.8rem;
+}
+
+.k-lc2 .t {
+  display: grid;
+  gap: 0.1rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--bd);
+}
+
+.k-lc2 .t .n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-lc2 .t .late {
+  color: var(--bad);
 }
 
 .k-lc2 .f {

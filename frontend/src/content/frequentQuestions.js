@@ -21,7 +21,7 @@ export const frequentQuestions = [
     id: 'lampiran',
     question: 'Dokumen apa yang bisa saya lampirkan?',
     answer:
-      'PDF atau DOCX, maksimal 5 MB. Jangan unggah dokumen yang bersifat rahasia.',
+      'PDF atau DOCX, maksimal 4 MB. Jangan unggah dokumen yang bersifat rahasia.',
   },
   {
     id: 'alur-produk',
